@@ -27,31 +27,6 @@
  */
 
 //
-// Interface: AbstractTwinmeServiceDelegate
-//
-
-@interface AbstractTwinmeServiceDelegate:NSObject <AbstractTwinmeDelegate>
-
-@property (nullable, weak) AbstractTwinmeService *service;
-- (nonnull instancetype)initWithService:(nonnull AbstractTwinmeService *)service;
-
-- (void)onTwinlifeReady;
-
-- (void)onTwinlifeOnline;
-
-- (void)onConnectionStatusChange:(TLConnectionStatus)connectionStatus;
-
-- (void)showProgressIndicator;
-
-- (void)hideProgressIndicator;
-
-- (void)signIn;
-
-- (void)onSignIn;
-
-@end
-
-//
 // Interface: AbstractTwinmeContextDelegate
 //
 

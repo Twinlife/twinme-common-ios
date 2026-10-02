@@ -86,13 +86,13 @@ static const int FIND_CONTACTS_DONE = 1 << 5;
     return self;
 }
 
-- (void)onSetCurrentSpaceWithRequestId:(int64_t)requestId space:(TLSpace *)space {
+- (void)onSetCurrentSpaceWithRequestId:(int64_t)requestId space:(nonnull TLSpace *)space {
     DDLogVerbose(@"%@ onSetCurrentSpaceWithRequestId: %lld space: %@", LOG_TAG, requestId, space);
     
     [(ContactsService *)self.service onSetCurrentSpace:space];
 }
 
-- (void)onUpdateSpaceWithRequestId:(int64_t)requestId space:(TLSpace *)space {
+- (void)onUpdateSpaceWithRequestId:(int64_t)requestId space:(nonnull TLSpace *)space {
     DDLogVerbose(@"%@ onUpdateSpaceWithRequestId: %lld space: %@", LOG_TAG, requestId, space);
     
     [(ContactsService *)self.service onUpdateSpace:space];
@@ -110,7 +110,7 @@ static const int FIND_CONTACTS_DONE = 1 << 5;
     [(ContactsService *)self.service onUpdateContact:contact];
 }
 
-- (void)onMoveToSpaceWithRequestId:(int64_t)requestId contact:(TLContact *)contact oldSpace:(TLSpace *)oldSpace {
+- (void)onMoveToSpaceWithRequestId:(int64_t)requestId contact:(nonnull TLContact *)contact oldSpace:(nonnull TLSpace *)oldSpace {
     DDLogVerbose(@"%@ onMoveToSpaceWithRequestId: %lld contact: %@ oldSpace: %@", LOG_TAG, requestId, contact, oldSpace);
     
     [(ContactsService *)self.service onMoveContact:contact];
@@ -183,6 +183,8 @@ static const int FIND_CONTACTS_DONE = 1 << 5;
     DDLogVerbose(@"%@ updateSpace: %@", LOG_TAG, space);
     
     self.space = space;
+    // The space is known: skip the current space lookup so that it does not override the given space.
+    self.state |= GET_CURRENT_SPACE | GET_CURRENT_SPACE_DONE;
     [self getContacts];
 }
 
@@ -260,7 +262,11 @@ static const int FIND_CONTACTS_DONE = 1 << 5;
         [self.twinmeContext getCurrentSpaceWithBlock:^(TLBaseServiceErrorCode errorCode, TLSpace *space) {
             self.state |= GET_CURRENT_SPACE_DONE;
             self.space = space;
-            [self runOnGetSpace:space avatar:nil];
+            if (space) {
+                [self runOnGetSpace:space avatar:nil];
+            } else {
+                [self runOnGetSpaceNotFound];
+            }
             [self onOperation];
         }];
         return;
@@ -272,21 +278,23 @@ static const int FIND_CONTACTS_DONE = 1 << 5;
     //
     // Step 2: We must get the list of contacts for the space.
     //
-    if ((self.state & GET_CONTACTS) == 0 && self.space) {
-        self.state |= GET_CONTACTS;
-        
-        TLFilter *filter = [TLFilter alloc];
-        filter.owner = self.space;
-        
-        [self.twinmeContext findContactsWithFilter:filter withBlock:^(NSMutableArray<TLContact *> *contacts) {
-            self.state |= GET_CONTACTS_DONE;
-            [self runOnGetContacts:contacts];
-            [self onOperation];
-        }];
-        return;
-    }
-    if ((self.state & GET_CONTACTS_DONE) == 0) {
-        return;
+    if (self.space) {
+        if ((self.state & GET_CONTACTS) == 0) {
+            self.state |= GET_CONTACTS;
+            
+            TLFilter *filter = [[TLFilter alloc] init];
+            filter.owner = self.space;
+            
+            [self.twinmeContext findContactsWithFilter:filter withBlock:^(NSMutableArray<TLContact *> *contacts) {
+                self.state |= GET_CONTACTS_DONE;
+                [self runOnGetContacts:contacts];
+                [self onOperation];
+            }];
+            return;
+        }
+        if ((self.state & GET_CONTACTS_DONE) == 0) {
+            return;
+        }
     }
     
     //
@@ -296,11 +304,14 @@ static const int FIND_CONTACTS_DONE = 1 << 5;
         if ((self.state & FIND_CONTACTS) == 0) {
             self.state |= FIND_CONTACTS;
                        
-            TLFilter *filter = [TLFilter alloc];
+            TLFilter *filter = [[TLFilter alloc] init];
             filter.owner = self.space;
             NSString *findName = self.findName;
             if (findName) {
                 filter.acceptWithObject = ^BOOL(id<TLDatabaseObject> object) {
+                    if (![object isKindOfClass:[TLContact class]]) {
+                        return NO;
+                    }
                     TLContact *contact = (TLContact *)object;
                     NSString *contactName = [contact.name stringByFoldingWithOptions:NSDiacriticInsensitiveSearch locale:[NSLocale currentLocale]];
                     return [contactName.lowercaseString containsString:findName];

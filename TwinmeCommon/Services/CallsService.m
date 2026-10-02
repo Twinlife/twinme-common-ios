@@ -1,5 +1,5 @@
 /*
- *  Copyright (c) 2020-2025 twinlife SA.
+ *  Copyright (c) 2020-2026 twinlife SA.
  *  SPDX-License-Identifier: AGPL-3.0-only
  *
  *  Contributors:
@@ -64,14 +64,14 @@ static const int COUNT_CALL_RECEIVERS_DONE = 1 << 19;
 @property(nonatomic) int work;
 @property(nonatomic, nullable) TLCallReceiver *callReceiver;
 @property (nonatomic, nullable) TLSpace *space;
-@property (nonatomic, nullable) id<TLOriginator> originator;
+@property (nonatomic, readonly, nullable) id<TLOriginator> originator;
 @property (nonatomic, nullable) id<TLOriginator> group;
 @property (nonatomic) int64_t beforeTimestamp;
 @property (nonatomic) BOOL getDescriptorsDone;
 @property (nonatomic, readonly, nonnull) NSMutableSet<NSUUID *> *originatorTwincodes;
 @property (nonatomic, readonly, nonnull) NSMutableDictionary<NSUUID *, id<TLOriginator>> *originators;
 @property (nonatomic, nullable) id<TLConversation> conversation;
-@property (nonatomic, nonnull) CallsServiceConversationServiceDelegate *conversationServiceDelegate;
+@property (nonatomic, readonly, nonnull) CallsServiceConversationServiceDelegate *conversationServiceDelegate;
 
 - (void)onOperation;
 
@@ -172,43 +172,44 @@ static const int COUNT_CALL_RECEIVERS_DONE = 1 << 19;
     [(CallsService *)self.service onMoveOriginator:contact];
 }
 
-- (void)onDeleteContactWithRequestId:(int64_t)requestId contactId:(NSUUID *)contactId {
-    DDLogVerbose(@"%@ onDeleteContactWithRequestId: %lld contact: %@", LOG_TAG, requestId, contactId);
+- (void)onDeleteContactWithRequestId:(int64_t)requestId contactId:(nonnull NSUUID *)contactId {
+    DDLogVerbose(@"%@ onDeleteContactWithRequestId: %lld contactId: %@", LOG_TAG, requestId, contactId);
     
     [(CallsService *)self.service onDeleteOriginator:contactId];
 }
 
-- (void)onCreateCallReceiverWithRequestId:(int64_t)requestId callReceiver:(TLCallReceiver *)callReceiver {
+- (void)onCreateCallReceiverWithRequestId:(int64_t)requestId callReceiver:(nonnull TLCallReceiver *)callReceiver {
     DDLogVerbose(@"%@ onCreateCallReceiverWithRequestId: %lld callReceiver: %@", LOG_TAG, requestId, callReceiver);
 
     [(CallsService *) self.service onCreateCallReceiver:callReceiver];
 }
 
-- (void)onUpdateCallReceiverWithRequestId:(int64_t)requestId callReceiver:(TLCallReceiver *)callReceiver {
+- (void)onUpdateCallReceiverWithRequestId:(int64_t)requestId callReceiver:(nonnull TLCallReceiver *)callReceiver {
     DDLogVerbose(@"%@ onUpdateCallReceiverWithRequestId: %lld callReceiver: %@", LOG_TAG, requestId, callReceiver);
 
     [(CallsService *) self.service onUpdateCallReceiver:callReceiver];
 }
 
-- (void)onDeleteCallReceiverWithRequestId:(int64_t)requestId callReceiverId:(NSUUID *)callReceiverId {
+- (void)onDeleteCallReceiverWithRequestId:(int64_t)requestId callReceiverId:(nonnull NSUUID *)callReceiverId {
     DDLogVerbose(@"%@ onDeleteCallReceiverWithRequestId: %lld callReceiverId: %@", LOG_TAG, requestId, callReceiverId);
 
+    [self.service finishOperation:requestId];
     [(CallsService *) self.service onDeleteCallReceiver:callReceiverId];
 }
 
-- (void)onCreateGroupWithRequestId:(int64_t)requestId group:(TLGroup *)group conversation:(nonnull id<TLGroupConversation>)conversation {
+- (void)onCreateGroupWithRequestId:(int64_t)requestId group:(nonnull TLGroup *)group conversation:(nonnull id<TLGroupConversation>)conversation {
     DDLogVerbose(@"%@ onCreateGroupWithRequestId: %lld group: %@", LOG_TAG, requestId, group);
 
     [(CallsService *) self.service onCreateOriginator:group];
 }
 
-- (void)onDeleteGroupWithRequestId:(int64_t)requestId groupId:(NSUUID *)groupId {
-    DDLogVerbose(@"%@ onDeleteGroupWithRequestId: %lld group: %@", LOG_TAG, requestId, groupId);
+- (void)onDeleteGroupWithRequestId:(int64_t)requestId groupId:(nonnull NSUUID *)groupId {
+    DDLogVerbose(@"%@ onDeleteGroupWithRequestId: %lld groupId: %@", LOG_TAG, requestId, groupId);
     
     [(CallsService *)self.service onDeleteOriginator:groupId];
 }
 
-- (void)onUpdateGroupWithRequestId:(int64_t)requestId group:(TLGroup *)group {
+- (void)onUpdateGroupWithRequestId:(int64_t)requestId group:(nonnull TLGroup *)group {
     DDLogVerbose(@"%@ onUpdateGroupWithRequestId: %lld group: %@", LOG_TAG, requestId, group);
     
     [(CallsService *)self.service onUpdateOriginator:group];
@@ -222,7 +223,7 @@ static const int COUNT_CALL_RECEIVERS_DONE = 1 << 19;
 
 @interface CallsServiceConversationServiceDelegate:NSObject <TLConversationServiceDelegate>
 
-@property (weak) CallsService *service;
+@property (weak, nullable) CallsService *service;
 
 - (nonnull instancetype)initWithService:(nonnull CallsService *)service;
 
@@ -379,7 +380,7 @@ static const int COUNT_CALL_RECEIVERS_DONE = 1 << 19;
 
     TLDescriptorId *descriptorId = descriptor.descriptorId;
     int64_t requestId = [self newOperation:DELETE_DESCRIPTOR];
-    DDLogVerbose(@"%@ deleteCallDescriptor: %lld conversationId: %@", LOG_TAG, requestId, descriptorId);
+    DDLogVerbose(@"%@ deleteCallDescriptor: %lld descriptorId: %@", LOG_TAG, requestId, descriptorId);
 
     [self showProgressIndicator];
     [self.twinmeContext deleteDescriptorWithRequestId:requestId descriptorId:descriptorId];
@@ -391,8 +392,8 @@ static const int COUNT_CALL_RECEIVERS_DONE = 1 << 19;
     return self.getDescriptorsDone;
 }
 
-- (void)deleteCallReceiverWithCallReceiver:(TLCallReceiver *)callReceiver {
-    DDLogVerbose(@"%@ deleteCallReceiverWithCallReceiverId", LOG_TAG);
+- (void)deleteCallReceiverWithCallReceiver:(nonnull TLCallReceiver *)callReceiver {
+    DDLogVerbose(@"%@ deleteCallReceiverWithCallReceiver: %@", LOG_TAG, callReceiver);
 
     self.work |= DELETE_CALL_RECEIVER;
     self.state &= ~(DELETE_CALL_RECEIVER | DELETE_CALL_RECEIVER_DONE);
@@ -424,6 +425,8 @@ static const int COUNT_CALL_RECEIVERS_DONE = 1 << 19;
         self.space = space;
         self.state &= ~(GET_CONTACTS | GET_CONTACTS_DONE);
         self.state &= ~(GET_CALL_RECEIVERS | GET_CALL_RECEIVERS_DONE);
+        self.state &= ~(GET_GROUPS | GET_GROUPS_DONE);
+        self.state &= ~(GET_DESCRIPTORS | GET_DESCRIPTORS_DONE);
         
         [self runOnSetCurrentSpace:space];
     }
@@ -437,7 +440,7 @@ static const int COUNT_CALL_RECEIVERS_DONE = 1 << 19;
     [self onOperation];
 }
 
-- (void)onGetDescriptors:(NSArray *)descriptors {
+- (void)onGetDescriptors:(nonnull NSArray *)descriptors {
     DDLogVerbose(@"%@ onGetDescriptors: %@", LOG_TAG, descriptors);
     
     self.state |= GET_DESCRIPTORS_DONE;
@@ -561,9 +564,9 @@ static const int COUNT_CALL_RECEIVERS_DONE = 1 << 19;
     
     self.state |= DELETE_CALL_RECEIVER_DONE;
     
-    TLCallReceiver *callReceiver = (TLCallReceiver *)self.originators[callReceiverId];
-    
-    if(callReceiver){
+    id<TLOriginator> originator = self.originators[callReceiverId];
+    if ([originator isKindOfClass:[TLCallReceiver class]]) {
+        TLCallReceiver *callReceiver = (TLCallReceiver *)originator;
         [self.originators removeObjectForKey:callReceiverId];
         if (callReceiver.twincodeOutboundId) {
             [self.originatorTwincodes removeObject:callReceiver.twincodeOutboundId];
@@ -573,6 +576,7 @@ static const int COUNT_CALL_RECEIVERS_DONE = 1 << 19;
             [(id <CallsServiceDelegate>) self.delegate onDeleteCallReceiver:callReceiverId];
         });
     }
+    [self onOperation];
 }
 
 - (void)onGetContacts:(NSArray<TLContact *> *)contacts {
@@ -608,12 +612,14 @@ static const int COUNT_CALL_RECEIVERS_DONE = 1 << 19;
 }
 
 - (void)onCreateOriginator:(nonnull id<TLOriginator>)originator {
-    DDLogVerbose(@"%@ onCreateContact: %@", LOG_TAG, originator);
+    DDLogVerbose(@"%@ onCreateOriginator: %@", LOG_TAG, originator);
     
     if (self.space == originator.space) {
         [self.originators setObject:originator forKey:originator.uuid];
-        [self.originatorTwincodes addObject:originator.twincodeOutboundId];
-        UIImage *avatar = [self getImageWithContact:originator];
+        if (originator.twincodeOutboundId) {
+            [self.originatorTwincodes addObject:originator.twincodeOutboundId];
+        }
+        UIImage *avatar = originator.isGroup ? [self getImageWithGroup:(TLGroup *)originator] : [self getImageWithContact:originator];
         dispatch_async(dispatch_get_main_queue(), ^{
             [(id<CallsServiceDelegate>)self.delegate onCreateOriginator:originator avatar:avatar];
         });
@@ -625,8 +631,10 @@ static const int COUNT_CALL_RECEIVERS_DONE = 1 << 19;
     
     if (self.space == originator.space) {
         [self.originators setObject:originator forKey:originator.uuid];
-        [self.originatorTwincodes addObject:originator.twincodeOutboundId];
-        UIImage *avatar = [self getImageWithContact:originator];
+        if (originator.twincodeOutboundId) {
+            [self.originatorTwincodes addObject:originator.twincodeOutboundId];
+        }
+        UIImage *avatar = originator.isGroup ? [self getImageWithGroup:(TLGroup *)originator] : [self getImageWithContact:originator];
         dispatch_async(dispatch_get_main_queue(), ^{
             [(id<CallsServiceDelegate>)self.delegate onUpdateOriginator:originator avatar:avatar];
         });
@@ -665,7 +673,7 @@ static const int COUNT_CALL_RECEIVERS_DONE = 1 << 19;
 - (void)onResetConversation:(nonnull id <TLConversation>)conversation clearMode:(TLConversationServiceClearMode)clearMode {
     DDLogVerbose(@"%@ onResetConversation: %@ clearMode: %d", LOG_TAG, conversation, clearMode);
     
-    TLContact *contact = (TLContact *)self.originators[conversation.contactId];
+    id<TLOriginator> contact = self.originators[conversation.contactId];
     if (contact) {
         dispatch_async(dispatch_get_main_queue(), ^{
             [(id<CallsServiceDelegate>)self.delegate onResetConversation:conversation clearMode:clearMode];
@@ -682,6 +690,7 @@ static const int COUNT_CALL_RECEIVERS_DONE = 1 << 19;
     dispatch_async(dispatch_get_main_queue(), ^{
         [(id<CallsServiceDelegate>)self.delegate onGetGroupMembers:members];
     });
+    [self onOperation];
 }
 
 - (void)onGetCountCallReceivers:(int)countCallReceivers {
@@ -689,9 +698,12 @@ static const int COUNT_CALL_RECEIVERS_DONE = 1 << 19;
     
     self.state |= COUNT_CALL_RECEIVERS_DONE;
     
-    dispatch_async(dispatch_get_main_queue(), ^{
-        [(id<CallsServiceDelegate>)self.delegate onGetCountCallReceivers:countCallReceivers];
-    });
+    if ([(id)self.delegate respondsToSelector:@selector(onGetCountCallReceivers:)]) {
+        dispatch_async(dispatch_get_main_queue(), ^{
+            [(id<CallsServiceDelegate>)self.delegate onGetCountCallReceivers:countCallReceivers];
+        });
+    }
+    [self onOperation];
 }
 
 - (void)onOperation {
@@ -769,13 +781,10 @@ static const int COUNT_CALL_RECEIVERS_DONE = 1 << 19;
             
             TLFilter *filter = [self.twinmeContext createSpaceFilter];
             filter.acceptWithObject = ^BOOL(id<TLDatabaseObject> object) {
-                TLCallReceiver *callReceiver = (TLCallReceiver *)object;
-                return !callReceiver.isTransfer;
+                return [object isKindOfClass:[TLCallReceiver class]] && !((TLCallReceiver *)object).isTransfer;
             };
             [self.twinmeContext findCallReceiversWithFilter:filter withBlock:^(NSMutableArray<TLCallReceiver *> *callReceivers) {
-                dispatch_async(dispatch_get_main_queue(), ^{
-                    [self onGetCallReceivers:callReceivers];
-                });
+                [self onGetCallReceivers:callReceivers];
             }];
             return;
         }
@@ -810,7 +819,6 @@ static const int COUNT_CALL_RECEIVERS_DONE = 1 << 19;
             descriptors = [[self.twinmeContext getConversationService] getDescriptorsWithDescriptorType:TLDescriptorTypeCallDescriptor callsMode:TLDisplayCallsModeAll beforeTimestamp:self.beforeTimestamp maxDescriptors:MAX_OBJECTS];
         }
         [self onGetDescriptors:descriptors];
-        self.state |= GET_DESCRIPTORS_DONE;
     }
     
     //
@@ -837,8 +845,13 @@ static const int COUNT_CALL_RECEIVERS_DONE = 1 << 19;
         if ((self.state & GET_GROUP_MEMBERS) == 0) {
             self.state |= GET_GROUP_MEMBERS;
 
-            id<TLGroupConversation> groupConversation = (id<TLGroupConversation>)[[self.twinmeContext getConversationService] getConversationWithSubject:self.group];
-            NSMutableArray<id<TLGroupMemberConversation>> *members = [groupConversation groupMembersWithFilter:TLGroupMemberFilterTypeJoinedMembers];
+            id<TLConversation> conversation = [[self.twinmeContext getConversationService] getConversationWithSubject:self.group];
+            NSMutableArray<id<TLGroupMemberConversation>> *members;
+            if ([conversation conformsToProtocol:@protocol(TLGroupConversation)]) {
+                members = [(id<TLGroupConversation>)conversation groupMembersWithFilter:TLGroupMemberFilterTypeJoinedMembers];
+            } else {
+                members = [[NSMutableArray alloc] init];
+            }
             [self onGetGroupMembers:members];
             return;
         }
@@ -856,8 +869,7 @@ static const int COUNT_CALL_RECEIVERS_DONE = 1 << 19;
 
             TLFilter *filter = [[TLFilter alloc]init];
             filter.acceptWithObject = ^BOOL(id<TLDatabaseObject> object) {
-                TLCallReceiver *callReceiver = (TLCallReceiver *)object;
-                return !callReceiver.isTransfer;
+                return [object isKindOfClass:[TLCallReceiver class]] && !((TLCallReceiver *)object).isTransfer;
             };
             [self.twinmeContext findCallReceiversWithFilter:filter withBlock:^(NSMutableArray<TLCallReceiver *> *callReceivers) {
                 [self onGetCountCallReceivers:(int)callReceivers.count];
@@ -874,8 +886,14 @@ static const int COUNT_CALL_RECEIVERS_DONE = 1 << 19;
     [self hideProgressIndicator];
 }
 
-- (void)onErrorWithOperationId:(int)operationId errorCode:(TLBaseServiceErrorCode)errorCode errorParameter:(NSString *)errorParameter {
+- (void)onErrorWithOperationId:(int)operationId errorCode:(TLBaseServiceErrorCode)errorCode errorParameter:(nullable NSString *)errorParameter {
     DDLogVerbose(@"%@ onErrorWithOperationId: %d errorCode: %d errorParameter: %@", LOG_TAG, operationId, errorCode, errorParameter);
+    
+    // Mark the delete call receiver step as done so that the next steps are not blocked.
+    if (operationId == DELETE_CALL_RECEIVER) {
+        self.state |= DELETE_CALL_RECEIVER_DONE;
+        self.work &= ~DELETE_CALL_RECEIVER;
+    }
     
     // We can ignore the error if we try to delete a descriptor that does not exist.
     if (errorCode == TLBaseServiceErrorCodeItemNotFound && operationId == DELETE_DESCRIPTOR) {

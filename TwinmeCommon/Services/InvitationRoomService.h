@@ -1,5 +1,5 @@
 /*
- *  Copyright (c) 2021-2024 twinlife SA.
+ *  Copyright (c) 2021-2026 twinlife SA.
  *  SPDX-License-Identifier: AGPL-3.0-only
  *
  *  Contributors:
@@ -36,6 +36,6 @@
 
 - (void)findContactsByName:(nonnull NSString *)name;
 
-- (void)inviteContactToRoom:(nonnull NSArray *)contacts room:(nonnull TLContact *)room;
+- (void)inviteContactToRoom:(nonnull NSArray<TLContact *> *)contacts room:(nonnull TLContact *)room;
 
 @end

@@ -1,5 +1,5 @@
 /*
- *  Copyright (c) 2017-2024 twinlife SA.
+ *  Copyright (c) 2017-2026 twinlife SA.
  *  SPDX-License-Identifier: AGPL-3.0-only
  *
  *  Contributors:
@@ -48,6 +48,7 @@ static const int SET_LEVEL = 1 << 7;
 @property (nonatomic, nullable) UIImage *largeAvatar;
 @property (nonatomic, nullable) NSString *nameSpace;
 @property (nonatomic) int work;
+@property (nonatomic) BOOL createSpace;
 @property (nonatomic, nullable) TLSpace *space;
 
 - (void)onOperation;
@@ -86,7 +87,7 @@ static const int SET_LEVEL = 1 << 7;
     return self;
 }
 
-- (void)onCreateSpaceWithRequestId:(int64_t)requestId space:(TLSpace *)space {
+- (void)onCreateSpaceWithRequestId:(int64_t)requestId space:(nonnull TLSpace *)space {
     DDLogVerbose(@"%@ onCreateSpaceWithRequestId: %lld space: %@", LOG_TAG, requestId, space);
     
     int operationId = [self.service getOperation:requestId];
@@ -97,7 +98,7 @@ static const int SET_LEVEL = 1 << 7;
     [(CreateProfileService *)self.service onCreateSpace:space];
 }
 
-- (void)onCreateProfileWithRequestId:(int64_t)requestId profile:(TLProfile *)profile {
+- (void)onCreateProfileWithRequestId:(int64_t)requestId profile:(nonnull TLProfile *)profile {
     DDLogVerbose(@"%@ onCreateProfileWithRequestId: %lld profile: %@", LOG_TAG, requestId, profile);
     
     int operationId = [self.service getOperation:requestId];
@@ -108,7 +109,7 @@ static const int SET_LEVEL = 1 << 7;
     [(CreateProfileService *)self.service onCreateProfile:profile];
 }
 
-- (void)onSetCurrentSpaceWithRequestId:(int64_t)requestId space:(TLSpace *)space {
+- (void)onSetCurrentSpaceWithRequestId:(int64_t)requestId space:(nonnull TLSpace *)space {
     DDLogVerbose(@"%@ onSetCurrentSpaceWithRequestId: %lld space: %@", LOG_TAG, requestId, space);
     
     [self.service finishOperation:requestId];
@@ -148,11 +149,9 @@ static const int SET_LEVEL = 1 << 7;
     self.avatar = avatar;
     self.largeAvatar = largeAvatar;
     
+    // The decision to create the space is made in onOperation once the current space is known.
+    self.createSpace = createSpace;
     self.work = CREATE_PROFILE;
-    if (!self.space || createSpace) {
-        self.work |= CREATE_SPACE;
-        self.state &= ~(CREATE_SPACE | CREATE_SPACE_DONE);
-    }
     self.state &= ~(CREATE_PROFILE | CREATE_PROFILE_DONE);
     [self showProgressIndicator];
     [self startOperation];
@@ -195,6 +194,12 @@ static const int SET_LEVEL = 1 << 7;
     
     if ((self.state & GET_CURRENT_SPACE_DONE) == 0) {
         return;
+    }
+    
+    // Create a space when there is no current space or when it was asked explicitly.
+    if ((self.work & CREATE_PROFILE) != 0 && (self.work & CREATE_SPACE) == 0 && (!self.space || self.createSpace)) {
+        self.work |= CREATE_SPACE;
+        self.state &= ~(CREATE_SPACE | CREATE_SPACE_DONE);
     }
     
     //
@@ -244,7 +249,7 @@ static const int SET_LEVEL = 1 << 7;
     [self hideProgressIndicator];
 }
 
-- (void)onCreateSpace:(TLSpace *)space {
+- (void)onCreateSpace:(nonnull TLSpace *)space {
     DDLogVerbose(@"%@ onCreateSpace: %@", LOG_TAG, space);
     
     self.state |= CREATE_SPACE_DONE;
@@ -260,7 +265,7 @@ static const int SET_LEVEL = 1 << 7;
     [self onOperation];
 }
 
-- (void)onCreateProfile:(TLProfile *)profile {
+- (void)onCreateProfile:(nonnull TLProfile *)profile {
     DDLogVerbose(@"%@ onCreateProfile: %@", LOG_TAG, profile);
     
     self.state |= CREATE_PROFILE_DONE;

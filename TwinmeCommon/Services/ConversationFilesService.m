@@ -39,32 +39,29 @@ static const int MARK_DESCRIPTOR_DELETED = 1 << 7;
 
 @interface ConversationFilesService ()
 
-@property NSUUID *conversationId;
-@property (nonatomic) id<TLOriginator> contact;
-@property (nonatomic) NSUUID *twincodeOutboundId;
-@property (nonatomic) NSUUID *peerTwincodeOutboundId;
-@property (nonatomic) NSUUID *twincodeInboundId;
-@property (nonatomic) id <TLConversation> conversation;
-@property (nonatomic) id<TLGroupConversation> groupConversation;
+@property (nonatomic, nullable) NSUUID *conversationId;
+@property (nonatomic, nullable) id<TLOriginator> contact;
+@property (nonatomic, nullable) NSUUID *twincodeOutboundId;
+@property (nonatomic, nullable) NSUUID *peerTwincodeOutboundId;
+@property (nonatomic, nullable) id<TLConversation> conversation;
 @property (nonatomic) int64_t beforeTimestamp;
 @property (nonatomic) BOOL getDescriptorsDone;
-@property (nonatomic) NSArray<TLDescriptor *> *descriptors;
 @property (nonatomic) BOOL isGroup;
-@property (nonatomic) TLGroup *group;
+@property (nonatomic, nullable) TLGroup *group;
 
-@property (nonatomic) ConversationFilesServiceConversationServiceDelegate *conversationFilesConversationServiceDelegate;
+@property (nonatomic, readonly, nonnull) ConversationFilesServiceConversationServiceDelegate *conversationFilesConversationServiceDelegate;
 
 - (void)onOperation;
 
-- (void)onGetOrCreateConversation:(id<TLConversation>)conversation;
+- (void)onGetOrCreateConversation:(nonnull id<TLConversation>)conversation;
 
-- (void)onMarkDescriptorDeleted:(TLDescriptor *)descriptor;
+- (void)onMarkDescriptorDeleted:(nonnull TLDescriptor *)descriptor;
 
-- (void)onDeleteDescriptors:(NSSet<TLDescriptorId *> *)descriptors;
+- (void)onDeleteDescriptors:(nonnull NSSet<TLDescriptorId *> *)descriptors;
 
-- (void)onErrorWithErrorCode:(TLBaseServiceErrorCode)errorCode errorParameter:(NSString *)errorParameter;
+- (void)onErrorWithErrorCode:(TLBaseServiceErrorCode)errorCode errorParameter:(nullable NSString *)errorParameter;
 
-- (void)onErrorWithOperationId:(int)operationId errorCode:(TLBaseServiceErrorCode)errorCode errorParameter:(NSString *)errorParameter;
+- (void)onErrorWithOperationId:(int)operationId errorCode:(TLBaseServiceErrorCode)errorCode errorParameter:(nullable NSString *)errorParameter;
 
 @end
 
@@ -94,15 +91,13 @@ static const int MARK_DESCRIPTOR_DELETED = 1 << 7;
     return self;
 }
 
-- (void)onErrorWithRequestId:(int64_t)requestId errorCode:(TLBaseServiceErrorCode)errorCode errorParameter:(NSString *)errorParameter {
+- (void)onErrorWithRequestId:(int64_t)requestId errorCode:(TLBaseServiceErrorCode)errorCode errorParameter:(nullable NSString *)errorParameter {
     DDLogVerbose(@"%@ onErrorWithRequestId: %lld errorCode: %d errorParameter: %@", LOG_TAG, requestId, errorCode, errorParameter);
 
     // If a storage error is raised, report it.
     if (requestId == [TLBaseService DEFAULT_REQUEST_ID]) {
         if (errorCode == TLBaseServiceErrorCodeNoStorageSpace) {
-            dispatch_async(dispatch_get_main_queue(), ^{
-                [self.service onErrorWithOperationId:0 errorCode:errorCode errorParameter:errorParameter];
-            });
+            [self.service onErrorWithOperationId:0 errorCode:errorCode errorParameter:errorParameter];
         }
 
         return;
@@ -125,9 +120,9 @@ static const int MARK_DESCRIPTOR_DELETED = 1 << 7;
 
 @interface ConversationFilesServiceConversationServiceDelegate:NSObject <TLConversationServiceDelegate>
 
-@property (weak) ConversationFilesService *service;
+@property (weak, nullable) ConversationFilesService *service;
 
-- (instancetype)initWithService:(ConversationFilesService *)service;
+- (nonnull instancetype)initWithService:(nonnull ConversationFilesService *)service;
 
 @end
 
@@ -140,7 +135,7 @@ static const int MARK_DESCRIPTOR_DELETED = 1 << 7;
 
 @implementation ConversationFilesServiceConversationServiceDelegate
 
-- (instancetype)initWithService:(ConversationFilesService *)service {
+- (nonnull instancetype)initWithService:(nonnull ConversationFilesService *)service {
     DDLogVerbose(@"%@ initWithService: %@", LOG_TAG, service);
     
     self = [super init];
@@ -151,7 +146,7 @@ static const int MARK_DESCRIPTOR_DELETED = 1 << 7;
     return self;
 }
 
-- (void)onGetOrCreateConversationWithRequestId:(int64_t)requestId conversation:(id<TLConversation>)conversation {
+- (void)onGetOrCreateConversationWithRequestId:(int64_t)requestId conversation:(nonnull id<TLConversation>)conversation {
     DDLogVerbose(@"%@ onGetOrCreateConversationWithRequestId: %lld conversation: %@", LOG_TAG, requestId, conversation);
     
     int operationId = [self.service getOperation:requestId];
@@ -162,7 +157,7 @@ static const int MARK_DESCRIPTOR_DELETED = 1 << 7;
     [self.service onGetOrCreateConversation:conversation];
 }
 
-- (void)onMarkDescriptorDeletedWithRequestId:(int64_t)requestId conversation:(id <TLConversation>)conversation descriptor:(TLDescriptor *)descriptor {
+- (void)onMarkDescriptorDeletedWithRequestId:(int64_t)requestId conversation:(nonnull id <TLConversation>)conversation descriptor:(nonnull TLDescriptor *)descriptor {
     DDLogVerbose(@"%@ onMarkDescriptorDeletedWithRequestId: %lld conversation: %@ descriptor: %@", LOG_TAG, requestId, conversation, descriptor);
     
     if (![conversation.uuid isEqual:self.service.conversationId]) {
@@ -172,7 +167,7 @@ static const int MARK_DESCRIPTOR_DELETED = 1 << 7;
     [self.service onMarkDescriptorDeleted:descriptor];
 }
 
-- (void)onDeleteDescriptorsWithRequestId:(int64_t)requestId conversation:(id <TLConversation>)conversation descriptors:(nonnull NSSet<TLDescriptorId *> *)descriptors {
+- (void)onDeleteDescriptorsWithRequestId:(int64_t)requestId conversation:(nonnull id <TLConversation>)conversation descriptors:(nonnull NSSet<TLDescriptorId *> *)descriptors {
     DDLogVerbose(@"%@ onDeleteDescriptorsWithRequestId: %lld conversation: %@ descriptors: %@", LOG_TAG, requestId, conversation, descriptors);
     
     if (![conversation isConversationWithUUID:self.service.conversationId]) {
@@ -182,21 +177,17 @@ static const int MARK_DESCRIPTOR_DELETED = 1 << 7;
     [self.service onDeleteDescriptors:descriptors];
 }
 
-- (void)onErrorWithRequestId:(int64_t)requestId errorCode:(TLBaseServiceErrorCode)errorCode errorParameter:(NSString *)errorParameter {
+- (void)onErrorWithRequestId:(int64_t)requestId errorCode:(TLBaseServiceErrorCode)errorCode errorParameter:(nullable NSString *)errorParameter {
     DDLogVerbose(@"%@ onErrorWithRequestId: %lld errorCode: %d errorParameter: %@", LOG_TAG, requestId, errorCode, errorParameter);
-    
+
     if (requestId == [TLBaseService DEFAULT_REQUEST_ID]) {
         if (errorCode == TLBaseServiceErrorCodeFeatureNotSupportedByPeer) {
             NSUUID *conversationId = [[NSUUID alloc] initWithUUIDString:errorParameter];
             if (conversationId && [conversationId isEqual:self.service.conversationId]) {
-                dispatch_async(dispatch_get_main_queue(), ^{
-                    [self.service onErrorWithErrorCode:errorCode errorParameter:errorParameter];
-                });
+                [self.service onErrorWithErrorCode:errorCode errorParameter:errorParameter];
             }
         } else if (errorCode == TLBaseServiceErrorCodeNoStorageSpace) {
-            dispatch_async(dispatch_get_main_queue(), ^{
-                [self.service onErrorWithErrorCode:errorCode errorParameter:errorParameter];
-            });
+            [self.service onErrorWithErrorCode:errorCode errorParameter:errorParameter];
         } else {
             [self.service.twinmeContext assertionWithAssertPoint:[ServicesAssertPoint UNKNOWN_ERROR], [TLAssertValue initWithLine:__LINE__], [TLAssertValue initWithErrorCode:errorCode], nil];
         }
@@ -222,7 +213,7 @@ static const int MARK_DESCRIPTOR_DELETED = 1 << 7;
 
 @implementation ConversationFilesService
 
-- (instancetype)initWithTwinmeContext:(TLTwinmeContext *)twinmeContext delegate:(id<ConversationFilesServiceDelegate>)delegate {
+- (nonnull instancetype)initWithTwinmeContext:(nonnull TLTwinmeContext *)twinmeContext delegate:(nonnull id<ConversationFilesServiceDelegate>)delegate {
     DDLogVerbose(@"%@ initWithTwinmeContext: %@ delegate: %@", LOG_TAG, twinmeContext, delegate);
     
     self = [super initWithTwinmeContext:twinmeContext tag:LOG_TAG delegate:delegate];
@@ -240,7 +231,7 @@ static const int MARK_DESCRIPTOR_DELETED = 1 << 7;
 
 #pragma mark - Public methods
 
-- (void)initWithOriginator:(id<TLOriginator>)contact {
+- (void)initWithOriginator:(nonnull id<TLOriginator>)contact {
     DDLogVerbose(@"%@ initWithOriginator: %@", LOG_TAG, contact);
     
     TL_ASSERT_NOT_NULL(self.twinmeContext, contact, [ServicesAssertPoint PARAMETER], nil);
@@ -250,7 +241,6 @@ static const int MARK_DESCRIPTOR_DELETED = 1 << 7;
     self.getDescriptorsDone = NO;
     self.contact = contact;
     self.twincodeOutboundId = contact.twincodeOutboundId;
-    self.twincodeInboundId = contact.twincodeInboundId;
     if (![contact isGroup]) {
         TLContact *c = (TLContact *)contact;
         if ([c hasPrivatePeer]) {
@@ -268,7 +258,7 @@ static const int MARK_DESCRIPTOR_DELETED = 1 << 7;
     [self startOperation];
 }
 
-- (void)initWithConversationId:(NSUUID *)conversationId {
+- (void)initWithConversationId:(nonnull NSUUID *)conversationId {
     DDLogVerbose(@"%@ initWithConversationId: %@", LOG_TAG, conversationId);
     
     TL_ASSERT_NOT_NULL(self.twinmeContext, conversationId, [ServicesAssertPoint PARAMETER], nil);
@@ -297,19 +287,19 @@ static const int MARK_DESCRIPTOR_DELETED = 1 << 7;
     return self.getDescriptorsDone;
 }
 
-- (BOOL)isLocalDescriptor:(TLDescriptor *)descriptor {
+- (BOOL)isLocalDescriptor:(nonnull TLDescriptor *)descriptor {
     DDLogVerbose(@"%@ isLocalDescriptor: %@", LOG_TAG, descriptor);
     
     return [descriptor isTwincodeOutbound:self.twincodeOutboundId];
 }
 
-- (BOOL)isPeerDescriptor:(TLDescriptor *)descriptor {
+- (BOOL)isPeerDescriptor:(nonnull TLDescriptor *)descriptor {
     DDLogVerbose(@"%@ isPeerDescriptor: %@", LOG_TAG, descriptor);
     
     return [descriptor isTwincodeOutbound:self.peerTwincodeOutboundId] || self.isGroup;
 }
 
-- (void)markDescriptorDeletedWithDescriptorId:(TLDescriptorId *)descriptorId {
+- (void)markDescriptorDeletedWithDescriptorId:(nonnull TLDescriptorId *)descriptorId {
     DDLogVerbose(@"%@ markDescriptorDeletedWithDescriptorId: %@", LOG_TAG, descriptorId);
     
     int64_t requestId = [self newOperation:MARK_DESCRIPTOR_DELETED];
@@ -317,7 +307,7 @@ static const int MARK_DESCRIPTOR_DELETED = 1 << 7;
     [self.twinmeContext markDescriptorDeletedWithRequestId:requestId descriptorId:descriptorId];
 }
 
-- (void)deleteDescriptorWithDescriptorId:(TLDescriptorId *)descriptorId {
+- (void)deleteDescriptorWithDescriptorId:(nonnull TLDescriptorId *)descriptorId {
     DDLogVerbose(@"%@ deleteDescriptorWithDescriptorId: %@", LOG_TAG, descriptorId);
     
     int64_t requestId = [self newOperation:DELETE_DESCRIPTOR];
@@ -372,6 +362,9 @@ static const int MARK_DESCRIPTOR_DELETED = 1 << 7;
             }
         }
     }
+    if ((self.state & GET_OR_CREATE_CONVERSATION_DONE) == 0) {
+        return;
+    }
 
     //
     // Step 2
@@ -380,7 +373,7 @@ static const int MARK_DESCRIPTOR_DELETED = 1 << 7;
         if ((self.state & GET_DESCRIPTORS) == 0) {
             self.state |= GET_DESCRIPTORS;
             
-            DDLogVerbose(@"%@ getDescriptorsWithConversation: %@ beforeSequence: %lld maxObjects: %d", LOG_TAG, self.conversationId, self.beforeTimestamp, MAX_OBJECTS);
+            DDLogVerbose(@"%@ getDescriptorsWithConversation: %@ beforeTimestamp: %lld maxDescriptors: %d", LOG_TAG, self.conversation, self.beforeTimestamp, MAX_OBJECTS);
             NSArray<TLDescriptor *> *descriptors = [[self.twinmeContext getConversationService] getDescriptorsWithConversation:self.conversation types:@[@(TLDescriptorTypeImageDescriptor), @(TLDescriptorTypeVideoDescriptor), @(TLDescriptorTypeNamedFileDescriptor), @(TLDescriptorTypeObjectDescriptor)] callsMode:TLDisplayCallsModeAll beforeTimestamp:self.beforeTimestamp maxDescriptors:MAX_OBJECTS];
             
             [self onGetDescriptors:descriptors];
@@ -399,35 +392,25 @@ static const int MARK_DESCRIPTOR_DELETED = 1 << 7;
     [super onTwinlifeReady];
 }
 
-- (void)onGetOrCreateConversation:(id <TLConversation>)conversation {
+- (void)onGetOrCreateConversation:(nonnull id <TLConversation>)conversation {
     DDLogVerbose(@"%@ onGetOrCreateConversation: %@", LOG_TAG, conversation);
 
     self.state |= GET_OR_CREATE_CONVERSATION_DONE;
-    
+
     self.conversation = conversation;
     self.conversationId = [self.conversation uuid];
-    if ([conversation isGroup]) {
-        self.groupConversation = (id<TLGroupConversation>)conversation;
-    }
     dispatch_async(dispatch_get_main_queue(), ^{
         [(id<ConversationFilesServiceDelegate>)self.delegate onGetConversation:conversation];
     });
     [self onOperation];
 }
 
-- (void)onGetDescriptors:(NSArray *)descriptors {
+- (void)onGetDescriptors:(nonnull NSArray *)descriptors {
     DDLogVerbose(@"%@ onGetDescriptors: %@", LOG_TAG, descriptors);
 
     for (TLDescriptor *descriptor in descriptors) {
         if (descriptor.createdTimestamp < self.beforeTimestamp) {
             self.beforeTimestamp = descriptor.createdTimestamp;
-        }
-        
-        if (!self.isGroup) {
-            continue;
-        }
-        if ([descriptor isTwincodeOutbound:self.contact.twincodeOutboundId]) {
-            continue;
         }
     }
     
@@ -442,7 +425,7 @@ static const int MARK_DESCRIPTOR_DELETED = 1 << 7;
     [self onOperation];
 }
 
-- (void)onMarkDescriptorDeleted:(TLDescriptor *)descriptor {
+- (void)onMarkDescriptorDeleted:(nonnull TLDescriptor *)descriptor {
     DDLogVerbose(@"%@ onMarkDescriptorDeleted: %@", LOG_TAG, descriptor);
     
     dispatch_async(dispatch_get_main_queue(), ^{
@@ -451,7 +434,7 @@ static const int MARK_DESCRIPTOR_DELETED = 1 << 7;
     [self onOperation];
 }
 
-- (void)onDeleteDescriptors:(NSSet<TLDescriptorId *> *)descriptors {
+- (void)onDeleteDescriptors:(nonnull NSSet<TLDescriptorId *> *)descriptors {
     DDLogVerbose(@"%@ onDeleteDescriptors: %@", LOG_TAG, descriptors);
     
     dispatch_async(dispatch_get_main_queue(), ^{
@@ -460,7 +443,7 @@ static const int MARK_DESCRIPTOR_DELETED = 1 << 7;
     [self onOperation];
 }
 
-- (void)onErrorWithErrorCode:(TLBaseServiceErrorCode)errorCode errorParameter:(NSString *)errorParameter {
+- (void)onErrorWithErrorCode:(TLBaseServiceErrorCode)errorCode errorParameter:(nullable NSString *)errorParameter {
     DDLogVerbose(@"%@ onErrorWithErrorCode: %u errorParameter: %@", LOG_TAG, errorCode, errorParameter);
     
     if (errorCode == TLBaseServiceErrorCodeNoStorageSpace) {
@@ -469,7 +452,7 @@ static const int MARK_DESCRIPTOR_DELETED = 1 << 7;
     }
 }
 
-- (void)onErrorWithOperationId:(int)operationId errorCode:(TLBaseServiceErrorCode)errorCode errorParameter:(NSString *)errorParameter {
+- (void)onErrorWithOperationId:(int)operationId errorCode:(TLBaseServiceErrorCode)errorCode errorParameter:(nullable NSString *)errorParameter {
     DDLogVerbose(@"%@ onErrorWithOperationId: %d errorCode: %u errorParameter: %@", LOG_TAG, operationId, errorCode, errorParameter);
     
     

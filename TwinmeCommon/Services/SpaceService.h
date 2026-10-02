@@ -1,5 +1,5 @@
 /*
- *  Copyright (c) 2019-2024 twinlife SA.
+ *  Copyright (c) 2019-2026 twinlife SA.
  *  SPDX-License-Identifier: AGPL-3.0-only
  *
  *  Contributors:
@@ -46,7 +46,7 @@
 
 - (void)findSpaceByName:(nonnull NSString *)name;
 
-- (void)moveContactsInSpace:(nonnull NSMutableArray *)contacts space:(nonnull TLSpace *)space;
+- (void)moveContactsInSpace:(nonnull NSMutableArray<TLContact *> *)contacts space:(nonnull TLSpace *)space;
 
 - (void)setCurrentSpace:(nonnull TLSpace *)space;
 

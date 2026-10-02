@@ -1,5 +1,5 @@
 /*
- *  Copyright (c) 2025 twinlife SA.
+ *  Copyright (c) 2025-2026 twinlife SA.
  *  SPDX-License-Identifier: AGPL-3.0-only
  *
  *  Contributors:
@@ -31,29 +31,25 @@ static const int ddLogLevel = DDLogLevelWarning;
 #define LIMIT_INVITATION_CODE_PREMIUM 10
 #define PERIOD_TO_DELETE 48
 
-static const int CREATE_INVITATION = 1 << 0;
-static const int CREATE_INVITATION_DONE = 1 << 1;
-static const int CREATE_INVITATION_CODE = 1 << 2;
-static const int CREATE_INVITATION_CODE_DONE = 1 << 3;
-static const int UPDATE_INVITATION = 1 << 4;
-static const int UPDATE_INVITATION_DONE = 1 << 5;
-static const int GET_INVITATION_CODE = 1 << 6;
-static const int GET_INVITATION_CODE_DONE = 1 << 7;
-static const int GET_INVITATIONS = 1 << 8;
-static const int GET_INVITATIONS_DONE = 1 << 9;
-static const int DELETE_INVITATION = 1 << 10;
-static const int DELETE_INVITATION_DONE = 1 << 11;
-static const int GET_CURRENT_SPACE = 1 << 12;
-static const int GET_CURRENT_SPACE_DONE = 1 << 13;
-static const int CREATE_CONTACT = 1 << 14;
-static const int CREATE_CONTACT_DONE = 1 << 15;
-static const int GET_TWINCODE_IMAGE = 1 << 16;
-static const int GET_TWINCODE_IMAGE_DONE = 1 << 17;
-static const int COUNT_VALID_INVITATIONS = 1 << 18;
-static const int COUNT_VALID_INVITATIONS_DONE = 1 << 19;
+static const int CREATE_INVITATION_CODE = 1 << 0;
+static const int CREATE_INVITATION_CODE_DONE = 1 << 1;
+static const int GET_INVITATION_CODE = 1 << 2;
+static const int GET_INVITATION_CODE_DONE = 1 << 3;
+static const int GET_INVITATIONS = 1 << 4;
+static const int GET_INVITATIONS_DONE = 1 << 5;
+static const int DELETE_INVITATION = 1 << 6;
+static const int DELETE_INVITATION_DONE = 1 << 7;
+static const int GET_CURRENT_SPACE = 1 << 8;
+static const int GET_CURRENT_SPACE_DONE = 1 << 9;
+static const int CREATE_CONTACT = 1 << 10;
+static const int CREATE_CONTACT_DONE = 1 << 11;
+static const int GET_TWINCODE_IMAGE = 1 << 12;
+static const int GET_TWINCODE_IMAGE_DONE = 1 << 13;
+static const int COUNT_VALID_INVITATIONS = 1 << 14;
+static const int COUNT_VALID_INVITATIONS_DONE = 1 << 15;
 
 //
-// Interface: InvitationSubscriptionService ()
+// Interface: InvitationCodeService ()
 //
 
 @interface InvitationCodeService ()
@@ -76,7 +72,7 @@ static const int COUNT_VALID_INVITATIONS_DONE = 1 << 19;
 
 - (void)onCreateInvitationWithCodeWithInvitation:(nonnull TLInvitation *)invitation;
 
-- (void)onGetInvitationCodeWithTwincodeOutbound:(TLTwincodeOutbound *)twincodeOutbound publicKey:(NSString *)publicKey;
+- (void)onGetInvitationCodeWithTwincodeOutbound:(nonnull TLTwincodeOutbound *)twincodeOutbound publicKey:(nullable NSString *)publicKey;
 
 - (void)onDeleteInvitationWithInvitationId:(nonnull NSUUID *)invitationId;
 
@@ -90,7 +86,7 @@ static const int COUNT_VALID_INVITATIONS_DONE = 1 << 19;
 
 @interface InvitationCodeServiceTwinmeContextDelegate : AbstractTwinmeContextDelegate
 
-- (instancetype)initWithService:(InvitationCodeService *)service;
+- (nonnull instancetype)initWithService:(nonnull InvitationCodeService *)service;
 
 @end
 
@@ -103,9 +99,9 @@ static const int COUNT_VALID_INVITATIONS_DONE = 1 << 19;
 
 @implementation InvitationCodeServiceTwinmeContextDelegate
 
-- (instancetype)initWithService:(InvitationCodeService *)service {
+- (nonnull instancetype)initWithService:(nonnull InvitationCodeService *)service {
     DDLogVerbose(@"%@ initWithService: %@", LOG_TAG, service);
-    
+
     self = [super initWithService:service];
     return self;
 }
@@ -121,15 +117,27 @@ static const int COUNT_VALID_INVITATIONS_DONE = 1 << 19;
     [(InvitationCodeService *)self.service onCreateContact:contact];
 }
 
-- (void)onCreateInvitationWithCodeWithRequestId:(int64_t)requestId invitation:(TLInvitation *)invitation {
+- (void)onCreateInvitationWithCodeWithRequestId:(int64_t)requestId invitation:(nonnull TLInvitation *)invitation {
+    DDLogVerbose(@"%@ onCreateInvitationWithCodeWithRequestId: %lld invitation: %@", LOG_TAG, requestId, invitation);
+
+    [self.service finishOperation:requestId];
+
     [(InvitationCodeService *)self.service onCreateInvitationWithCodeWithInvitation:invitation];
 }
 
-- (void)onGetInvitationCodeWithRequestId:(int64_t)requestId twincodeOutbound:(TLTwincodeOutbound *)twincodeOutbound publicKey:(NSString *)publicKey {
+- (void)onGetInvitationCodeWithRequestId:(int64_t)requestId twincodeOutbound:(nonnull TLTwincodeOutbound *)twincodeOutbound publicKey:(nullable NSString *)publicKey {
+    DDLogVerbose(@"%@ onGetInvitationCodeWithRequestId: %lld twincodeOutbound: %@ publicKey: %@", LOG_TAG, requestId, twincodeOutbound, publicKey);
+
+    [self.service finishOperation:requestId];
+
     [(InvitationCodeService *)self.service onGetInvitationCodeWithTwincodeOutbound:twincodeOutbound publicKey:publicKey];
 }
 
-- (void)onDeleteInvitationWithRequestId:(int64_t)requestId invitationId:(NSUUID *)invitationId {
+- (void)onDeleteInvitationWithRequestId:(int64_t)requestId invitationId:(nonnull NSUUID *)invitationId {
+    DDLogVerbose(@"%@ onDeleteInvitationWithRequestId: %lld invitationId: %@", LOG_TAG, requestId, invitationId);
+
+    [self.service finishOperation:requestId];
+
     [(InvitationCodeService *)self.service onDeleteInvitationWithInvitationId:invitationId];
 }
 
@@ -156,13 +164,6 @@ static const int COUNT_VALID_INVITATIONS_DONE = 1 << 19;
     return self;
 }
 
-
-- (void)onTwinlifeReady {
-    DDLogVerbose(@"%@ onTwinlifeReady", LOG_TAG);
-    
-    [super onTwinlifeReady];
-}
-
 - (void)onTwinlifeOnline {
     DDLogVerbose(@"%@ onTwinlifeOnline", LOG_TAG);
     
@@ -180,6 +181,8 @@ static const int COUNT_VALID_INVITATIONS_DONE = 1 << 19;
             self.state &= ~GET_INVITATIONS;
         }
     }
+
+    [super onTwinlifeOnline];
 }
 
 - (void)createInvitationWithCode:(BOOL)isPremiumVersion {
@@ -194,7 +197,7 @@ static const int COUNT_VALID_INVITATIONS_DONE = 1 << 19;
 }
 
 - (void)getInvitationCodeWithCode:(nonnull NSString *)code {
-    DDLogVerbose(@"%@ createInvitationCodeWithCode: %@", LOG_TAG, code);
+    DDLogVerbose(@"%@ getInvitationCodeWithCode: %@", LOG_TAG, code);
     
     if (self.invitations) {
         for (TLInvitation *invitation in self.invitations) {
@@ -268,13 +271,15 @@ static const int COUNT_VALID_INVITATIONS_DONE = 1 << 19;
             
             self.state |= GET_CURRENT_SPACE_DONE;
             self.space = space;
+            if (errorCode == TLBaseServiceErrorCodeSuccess && space && space.profile) {
+                self.profile = space.profile;
+            }
             dispatch_async(dispatch_get_main_queue(), ^{
                 if (errorCode != TLBaseServiceErrorCodeSuccess || !space || !space.profile) {
                     if ([(id)self.delegate respondsToSelector:@selector(onGetDefaultProfileNotFound)]) {
                         [(id<InvitationCodeServiceDelegate>)self.delegate onGetDefaultProfileNotFound];
                     }
                 } else if ([(id)self.delegate respondsToSelector:@selector(onGetDefaultProfileWithProfile:)]) {
-                    self.profile = space.profile;
                     [(id<InvitationCodeServiceDelegate>)self.delegate onGetDefaultProfileWithProfile:space.profile];
                 }
             });
@@ -289,7 +294,7 @@ static const int COUNT_VALID_INVITATIONS_DONE = 1 << 19;
     }
     
     //
-    // Step 4: get the twincode avatar image.
+    // Step 2: get the twincode avatar image.
     //
     if (self.twincodeAvatarId) {
         if ((self.state & GET_TWINCODE_IMAGE) == 0) {
@@ -312,8 +317,11 @@ static const int COUNT_VALID_INVITATIONS_DONE = 1 << 19;
             
             TLFilter *filter = [self.twinmeContext createSpaceFilter];
             filter.acceptWithObject = ^BOOL(id<TLDatabaseObject> object) {
+                if (![object isKindOfClass:[TLInvitation class]]) {
+                    return NO;
+                }
                 TLInvitation *invitation = (TLInvitation *)object;
-                
+
                 return invitation.invitationCode != nil;
             };
             
@@ -331,15 +339,17 @@ static const int COUNT_VALID_INVITATIONS_DONE = 1 << 19;
         if ((self.state & COUNT_VALID_INVITATIONS) == 0) {
             self.state |= COUNT_VALID_INVITATIONS;
             
-            TLFilter *filter = [TLFilter alloc];
+            TLFilter *filter = [[TLFilter alloc] init];
             filter.acceptWithObject = ^BOOL(id<TLDatabaseObject> object) {
+                if (![object isKindOfClass:[TLInvitation class]]) {
+                    return NO;
+                }
                 TLInvitation *invitation = (TLInvitation *)object;
                 return invitation.invitationCode != nil && [[NSDate dateWithTimeIntervalSince1970:(invitation.invitationCode.creationDate / 1000) + (60L * 60 * invitation.invitationCode.validityPeriod)] compare:[NSDate date]] == NSOrderedDescending;
             };
-            
+
             [self.twinmeContext findInvitationsWithFilter:filter withBlock:^(NSArray<TLInvitation *> * _Nonnull list) {
                 [self onCountValidInvitation:list.count];
-                [self onOperation];
             }];
         }
         
@@ -368,16 +378,17 @@ static const int COUNT_VALID_INVITATIONS_DONE = 1 << 19;
     if ((self.work & GET_INVITATION_CODE) != 0) {
         if ((self.state & GET_INVITATION_CODE) == 0) {
             self.state |= GET_INVITATION_CODE;
-            
+
             if (!self.code) {
                 TL_ASSERT_NOT_NULL(self.twinmeContext, self.code, [ServicesAssertPoint PARAMETER], nil);
+                // Nothing to request: mark the step as done so that the state machine does not stall.
+                self.state |= GET_INVITATION_CODE_DONE;
+            } else {
+                int64_t requestId = [self newOperation:GET_INVITATION_CODE];
+
+                [self.twinmeContext getInvitationCodeWithRequestId:requestId code:self.code];
                 return;
             }
-            
-            int64_t requestId = [self newOperation:GET_INVITATION_CODE];
-            
-            [self.twinmeContext getInvitationCodeWithRequestId:requestId code:self.code];
-            return;
         }
         
         if ((self.state & GET_INVITATION_CODE_DONE) == 0) {
@@ -388,15 +399,16 @@ static const int COUNT_VALID_INVITATIONS_DONE = 1 << 19;
     if ((self.work & DELETE_INVITATION) != 0) {
         if ((self.state & DELETE_INVITATION) == 0) {
             self.state |= DELETE_INVITATION;
-            
+
             if (!self.invitation) {
                 TL_ASSERT_NOT_NULL(self.twinmeContext, self.invitation, [ServicesAssertPoint PARAMETER], nil);
+                // Nothing to delete: mark the step as done so that the state machine does not stall.
+                self.state |= DELETE_INVITATION_DONE;
+            } else {
+                int64_t requestId = [self newOperation:DELETE_INVITATION];
+                [self.twinmeContext deleteInvitationWithRequestId:requestId invitation:self.invitation];
                 return;
             }
-            
-            int64_t requestId = [self newOperation:GET_INVITATION_CODE];
-            [self.twinmeContext deleteInvitationWithRequestId:requestId invitation:self.invitation];
-            return;
         }
         
         if ((self.state & DELETE_INVITATION_DONE) == 0) {
@@ -445,7 +457,7 @@ static const int COUNT_VALID_INVITATIONS_DONE = 1 << 19;
     [self onOperation];
 }
 
-- (void)onGetInvitationCodeWithTwincodeOutbound:(TLTwincodeOutbound *)twincodeOutbound publicKey:(NSString *)publicKey {
+- (void)onGetInvitationCodeWithTwincodeOutbound:(nonnull TLTwincodeOutbound *)twincodeOutbound publicKey:(nullable NSString *)publicKey {
     DDLogVerbose(@"%@ onGetInvitationCodeWithTwincodeOutbound: %@ publicKey: %@", LOG_TAG, twincodeOutbound, publicKey);
 
     self.state |= GET_INVITATION_CODE_DONE;
@@ -467,7 +479,7 @@ static const int COUNT_VALID_INVITATIONS_DONE = 1 << 19;
     [self onOperation];
 }
 
-- (void)onGetTwincodeImage:(UIImage *)avatar {
+- (void)onGetTwincodeImage:(nullable UIImage *)avatar {
     DDLogVerbose(@"%@ onGetTwincodeImage: %@", LOG_TAG, avatar);
 
     self.state |= GET_TWINCODE_IMAGE_DONE;
@@ -506,9 +518,9 @@ static const int COUNT_VALID_INVITATIONS_DONE = 1 << 19;
         self.invitation = [self.invitationsToDelete objectAtIndex:0];
         [self.invitationsToDelete removeObjectAtIndex:0];
         if (self.invitation) {
+            // The caller re-enters onOperation() once the next invitation to delete is scheduled.
             self.work |= DELETE_INVITATION;
             self.state &= ~(DELETE_INVITATION | DELETE_INVITATION_DONE);
-            [self onOperation];
             return;
         }
     }
@@ -528,7 +540,7 @@ static const int COUNT_VALID_INVITATIONS_DONE = 1 << 19;
     [self onOperation];
 }
 
-- (void)onGetInvitations:(NSArray<TLInvitation *> *)invitations {
+- (void)onGetInvitations:(nonnull NSArray<TLInvitation *> *)invitations {
     DDLogVerbose(@"%@ onGetInvitations: %@", LOG_TAG, invitations);
     
     self.state |= GET_INVITATIONS_DONE;
@@ -572,7 +584,7 @@ static const int COUNT_VALID_INVITATIONS_DONE = 1 << 19;
     self.state |= COUNT_VALID_INVITATIONS_DONE;
     
     if (count >= self.invitationCodeLimit) {
-        if (self.delegate) {
+        if ([(id)self.delegate respondsToSelector:@selector(onLimitInvitationCodeReach)]) {
             dispatch_async(dispatch_get_main_queue(), ^{
                 [(id<InvitationCodeServiceDelegate>)self.delegate onLimitInvitationCodeReach];
             });
@@ -581,13 +593,13 @@ static const int COUNT_VALID_INVITATIONS_DONE = 1 << 19;
         self.validityPeriod = DEFAULT_VALIDITY_PERIOD;
         
         self.work |= CREATE_INVITATION_CODE;
-        self.state &= ~(CREATE_INVITATION | CREATE_INVITATION_DONE | CREATE_INVITATION_CODE | CREATE_INVITATION_CODE_DONE | UPDATE_INVITATION | UPDATE_INVITATION_DONE);
+        self.state &= ~(CREATE_INVITATION_CODE | CREATE_INVITATION_CODE_DONE);
     }
     
     [self onOperation];
 }
 
-- (void)onErrorWithOperationId:(int)operationId errorCode:(TLBaseServiceErrorCode)errorCode errorParameter:(NSString *)errorParameter {
+- (void)onErrorWithOperationId:(int)operationId errorCode:(TLBaseServiceErrorCode)errorCode errorParameter:(nullable NSString *)errorParameter {
     DDLogVerbose(@"%@ onErrorWithOperationId: %d errorCode: %i errorParameter: %@", LOG_TAG, operationId, errorCode, errorParameter);
         
     // Wait for reconnection
@@ -596,7 +608,12 @@ static const int COUNT_VALID_INVITATIONS_DONE = 1 << 19;
         return;
     }
     
+    if (operationId == GET_INVITATION_CODE) {
+        // Do not block the next operations when the invitation code cannot be retrieved.
+        self.state |= GET_INVITATION_CODE_DONE;
+    }
     if ((errorCode == TLBaseServiceErrorCodeItemNotFound || errorCode == TLBaseServiceErrorCodeExpired) && operationId == GET_INVITATION_CODE) {
+        [self hideProgressIndicator];
         if (self.delegate) {
             dispatch_async(dispatch_get_main_queue(), ^{
                 [(id<InvitationCodeServiceDelegate>)self.delegate onGetInvitationCodeNotFound];

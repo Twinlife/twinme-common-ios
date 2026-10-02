@@ -13,7 +13,6 @@
 
 @class TLTwinmeContext;
 @class AbstractTwinmeService;
-@class AbstractTwinmeServiceDelegate;
 @class AbstractTwinmeContextDelegate;
 @class TLSpace;
 @class TLGroup;

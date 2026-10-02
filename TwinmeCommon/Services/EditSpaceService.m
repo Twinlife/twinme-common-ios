@@ -1,5 +1,5 @@
 /*
- *  Copyright (c) 2019-2024 twinlife SA.
+ *  Copyright (c) 2019-2026 twinlife SA.
  *  SPDX-License-Identifier: AGPL-3.0-only
  *
  *  Contributors:
@@ -148,11 +148,17 @@ static const int SET_CURRENT_SPACE = 1 << 18;
 - (void)onCreateProfileWithRequestId:(int64_t)requestId profile:(nonnull TLProfile *)profile {
     DDLogVerbose(@"%@ onCreateProfileWithRequestId: %lld profile: %@", LOG_TAG, requestId, profile);
     
+    // We want to be notified when a profile is created even if we did not trigger the create.
+    [self.service finishOperation:requestId];
+    
     [(EditSpaceService *)self.service onCreateProfile:profile];
 }
 
 - (void)onUpdateProfileWithRequestId:(int64_t)requestId profile:(nonnull TLProfile *)profile {
     DDLogVerbose(@"%@ onUpdateProfileWithRequestId: %lld profile: %@", LOG_TAG, requestId, profile);
+    
+    // We want to be notified when a profile is updated even if we did not trigger the update.
+    [self.service finishOperation:requestId];
     
     [(EditSpaceService *)self.service onUpdateProfile:profile];
 }
@@ -183,7 +189,7 @@ static const int SET_CURRENT_SPACE = 1 << 18;
 }
 
 - (void)createProfile:(nonnull NSString *)name avatar:(nonnull UIImage *)avatar largeAvatar:(nonnull UIImage *)largeAvatar {
-    DDLogVerbose(@"%@ createProfile: %@ avatar: %@", LOG_TAG, name, avatar);
+    DDLogVerbose(@"%@ createProfile: %@ avatar: %@ largeAvatar: %@", LOG_TAG, name, avatar, largeAvatar);
     
     self.nameProfile = name;
     self.avatar = avatar;
@@ -195,7 +201,7 @@ static const int SET_CURRENT_SPACE = 1 << 18;
 }
 
 - (void)updateProfile:(nonnull NSString*)name avatar:(nonnull UIImage *)avatar largeAvatar:(nonnull UIImage *)largeAvatar {
-    DDLogVerbose(@"%@ updateProfile: %@ avatar: %@", LOG_TAG, name, avatar);
+    DDLogVerbose(@"%@ updateProfile: %@ avatar: %@ largeAvatar: %@", LOG_TAG, name, avatar, largeAvatar);
     
     self.work |= UPDATE_PROFILE;
     self.state &= ~(UPDATE_PROFILE | UPDATE_PROFILE_DONE);
@@ -207,7 +213,7 @@ static const int SET_CURRENT_SPACE = 1 << 18;
 }
 
 - (void)createSpace:(nonnull NSString *)nameSpace spaceAvatar:(nonnull UIImage *)spaceAvatar spaceLargeAvatar:(nonnull UIImage *)spaceLargeAvatar descriptionSpace:(nonnull NSString *)descriptionSpace spaceSettings:(nonnull TLSpaceSettings *)spaceSettings {
-    DDLogVerbose(@"%@ createSpace: %@", LOG_TAG, nameSpace);
+    DDLogVerbose(@"%@ createSpace: %@ spaceAvatar: %@ spaceLargeAvatar: %@ descriptionSpace: %@ spaceSettings: %@", LOG_TAG, nameSpace, spaceAvatar, spaceLargeAvatar, descriptionSpace, spaceSettings);
     
     self.nameSpace = nameSpace;
     self.descriptionSpace = descriptionSpace;
@@ -221,7 +227,7 @@ static const int SET_CURRENT_SPACE = 1 << 18;
 }
 
 - (void)updateSpace:(nonnull TLSpaceSettings *)spaceSettings avatar:(nullable UIImage *)avatar largeAvatar:(nullable UIImage *)largeAvatar {
-    DDLogVerbose(@"%@ updateSpace: %@", LOG_TAG, spaceSettings);
+    DDLogVerbose(@"%@ updateSpace: %@ avatar: %@ largeAvatar: %@", LOG_TAG, spaceSettings, avatar, largeAvatar);
     
     self.spaceAvatar = avatar;
     self.spaceLargeAvatar = largeAvatar;
@@ -249,7 +255,7 @@ static const int SET_CURRENT_SPACE = 1 << 18;
 
 #pragma mark - Private methods
 
-- (void)onCreateSpace:(TLSpace *)space {
+- (void)onCreateSpace:(nonnull TLSpace *)space {
     DDLogVerbose(@"%@ onCreateSpace: %@", LOG_TAG, space);
     
     self.state |= CREATE_SPACE_DONE;
@@ -264,7 +270,7 @@ static const int SET_CURRENT_SPACE = 1 << 18;
         [self.twinmeContext setCurrentSpaceWithRequestId:requestId space:space];
     }
     
-    if (self.delegate) {
+    if ([(id)self.delegate respondsToSelector:@selector(onCreateSpace:)]) {
         dispatch_async(dispatch_get_main_queue(), ^{
             [(id<EditSpaceServiceDelegate>)self.delegate onCreateSpace:space];
         });
@@ -283,7 +289,7 @@ static const int SET_CURRENT_SPACE = 1 << 18;
 }
 
 - (void)onUpdateSpaceAvatar:(nonnull UIImage *)avatar {
-    DDLogVerbose(@"%@ onUpdateSpace: %@", LOG_TAG, avatar);
+    DDLogVerbose(@"%@ onUpdateSpaceAvatar: %@", LOG_TAG, avatar);
     
     self.state |= GET_SPACE_IMAGE_DONE;
     self.avatar = avatar;
@@ -334,6 +340,7 @@ static const int SET_CURRENT_SPACE = 1 << 18;
         dispatch_async(dispatch_get_main_queue(), ^{
             [(id<EditSpaceServiceDelegate>)self.delegate onUpdateProfile:profile];
         });
+        [self onOperation];
     }
 }
 
@@ -382,14 +389,19 @@ static const int SET_CURRENT_SPACE = 1 << 18;
     if ((self.state & GET_CURRENT_SPACE) == 0) {
         self.state |= GET_CURRENT_SPACE;
         
+        void (^onGetSpace)(TLBaseServiceErrorCode, TLSpace *) = ^(TLBaseServiceErrorCode errorCode, TLSpace *space) {
+            if (errorCode != TLBaseServiceErrorCodeSuccess || !space) {
+                self.state |= GET_CURRENT_SPACE_DONE;
+                [self hideProgressIndicator];
+                [self runOnGetSpaceNotFound];
+                return;
+            }
+            [self onGetCurrentSpace:space];
+        };
         if (self.space) {
-            [self.twinmeContext getSpaceWithSpaceId:self.space.uuid withBlock:^(TLBaseServiceErrorCode errorCode, TLSpace *space) {
-                [self onGetCurrentSpace:space];
-            }];
+            [self.twinmeContext getSpaceWithSpaceId:self.space.uuid withBlock:onGetSpace];
         } else {
-            [self.twinmeContext getCurrentSpaceWithBlock:^(TLBaseServiceErrorCode errorCode, TLSpace *space) {
-                [self onGetCurrentSpace:space];
-            }];
+            [self.twinmeContext getCurrentSpaceWithBlock:onGetSpace];
         }
         return;
     }
@@ -403,8 +415,13 @@ static const int SET_CURRENT_SPACE = 1 << 18;
             
             TLImageService *imageService = [self.twinmeContext getImageService];
             [imageService getImageWithImageId:self.avatarId kind:TLImageServiceKindLarge withBlock:^(TLBaseServiceErrorCode status, UIImage *image) {
-                    [self onUpdateSpaceAvatar:image];
-                }];
+                if (status != TLBaseServiceErrorCodeSuccess || !image) {
+                    self.state |= GET_SPACE_IMAGE_DONE;
+                    [self onOperation];
+                    return;
+                }
+                [self onUpdateSpaceAvatar:image];
+            }];
             return;
         }
         
@@ -453,7 +470,7 @@ static const int SET_CURRENT_SPACE = 1 << 18;
                 self.spaceSettings.objectDescription = self.descriptionSpace;
             }
             
-            DDLogVerbose(@"%@ createSpaceWithRequestId: %lld settings: %@ spaceAvatar: nil spaceLargeAvatar: nil", LOG_TAG, requestId, self.spaceSettings);
+            DDLogVerbose(@"%@ createSpaceWithRequestId: %lld settings: %@ spaceAvatar: %@ spaceLargeAvatar: %@", LOG_TAG, requestId, self.spaceSettings, self.spaceAvatar, self.spaceLargeAvatar);
             
             [self.twinmeContext createSpaceWithRequestId:requestId settings:self.spaceSettings spaceAvatar:self.spaceAvatar spaceLargeAvatar:self.spaceLargeAvatar];
             return;
@@ -487,7 +504,7 @@ static const int SET_CURRENT_SPACE = 1 << 18;
         if ((self.state & UPDATE_PROFILE) == 0) {
             self.state |= UPDATE_PROFILE;
             
-            int64_t requestId = [self newOperation:UPDATE_SPACE];
+            int64_t requestId = [self newOperation:UPDATE_PROFILE];
             DDLogVerbose(@"%@ updateProfileWithRequestId: %lld profile:%@ name:%@ avatar:%@", LOG_TAG, requestId, self.space.profile, self.nameProfile, self.avatar);
             [self.twinmeContext updateProfileWithRequestId:requestId profile:self.space.profile updateMode:TLProfileUpdateModeDefault name:self.nameProfile avatar:self.avatar largeAvatar:self.largeAvatar description:self.space.profile.objectDescription capabilities:self.space.profile.identityCapabilities];
             return;
@@ -537,7 +554,7 @@ static const int SET_CURRENT_SPACE = 1 << 18;
     [self hideProgressIndicator];
 }
 
-- (void)onErrorWithOperationId:(int)operationId errorCode:(TLBaseServiceErrorCode)errorCode errorParameter:(NSString *)errorParameter {
+- (void)onErrorWithOperationId:(int)operationId errorCode:(TLBaseServiceErrorCode)errorCode errorParameter:(nullable NSString *)errorParameter {
     DDLogVerbose(@"%@ onErrorWithOperationId: %d errorCode: %d errorParameter: %@", LOG_TAG, operationId, errorCode, errorParameter);
     
     // Wait for reconnection

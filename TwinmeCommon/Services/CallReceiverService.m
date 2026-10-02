@@ -111,19 +111,19 @@ static const int GET_INVITATION_LINK_DONE = 1 << 19;
     return self;
 }
 
-- (void)onCreateCallReceiverWithRequestId:(int64_t)requestId callReceiver:(TLCallReceiver *)callReceiver {
-    DDLogVerbose(@"%@ onCreateProfileWithRequestId: %lld callReceiver: %@", LOG_TAG, requestId, callReceiver);
+- (void)onCreateCallReceiverWithRequestId:(int64_t)requestId callReceiver:(nonnull TLCallReceiver *)callReceiver {
+    DDLogVerbose(@"%@ onCreateCallReceiverWithRequestId: %lld callReceiver: %@", LOG_TAG, requestId, callReceiver);
 
     [(CallReceiverService *) self.service onCreateCallReceiver:callReceiver];
 }
 
-- (void)onDeleteCallReceiverWithRequestId:(int64_t)requestId callReceiverId:(NSUUID *)callReceiverId {
+- (void)onDeleteCallReceiverWithRequestId:(int64_t)requestId callReceiverId:(nonnull NSUUID *)callReceiverId {
     DDLogVerbose(@"%@ onDeleteCallReceiverWithRequestId: %lld callReceiverId: %@", LOG_TAG, requestId, callReceiverId);
 
     [(CallReceiverService *) self.service onDeleteCallReceiver:callReceiverId];
 }
 
-- (void)onUpdateCallReceiverWithRequestId:(int64_t)requestId callReceiver:(TLCallReceiver *)callReceiver {
+- (void)onUpdateCallReceiverWithRequestId:(int64_t)requestId callReceiver:(nonnull TLCallReceiver *)callReceiver {
     DDLogVerbose(@"%@ onUpdateCallReceiverWithRequestId: %lld callReceiver: %@", LOG_TAG, requestId, callReceiver);
 
     [(CallReceiverService *) self.service onUpdateCallReceiver:callReceiver];
@@ -165,7 +165,7 @@ static const int GET_INVITATION_LINK_DONE = 1 << 19;
     [self startOperation];
 }
 
-- (void)createCallReceiver:(NSString *)name description:(NSString *)description avatar:(UIImage *)avatar largeAvatar:(UIImage *)largeAvatar capabilities:(TLCapabilities *)capabilities space:(TLSpace *)space {
+- (void)createCallReceiver:(nonnull NSString *)name description:(nullable NSString *)description avatar:(nullable UIImage *)avatar largeAvatar:(nullable UIImage *)largeAvatar capabilities:(nullable TLCapabilities *)capabilities space:(nonnull TLSpace *)space {
     DDLogVerbose(@"%@ createCallReceiver: name: %@ description: %@", LOG_TAG, name, description);
 
     self.name = name;
@@ -182,7 +182,7 @@ static const int GET_INVITATION_LINK_DONE = 1 << 19;
     [self startOperation];
 }
 
-- (void)getCallReceiverWithCallReceiverId:(NSUUID *)callReceiverId {
+- (void)getCallReceiverWithCallReceiverId:(nonnull NSUUID *)callReceiverId {
     DDLogVerbose(@"%@ getCallReceiverWithCallReceiverId: callReceiverId: %@", LOG_TAG, callReceiverId);
 
     self.callReceiverId = callReceiverId;
@@ -213,8 +213,8 @@ static const int GET_INVITATION_LINK_DONE = 1 << 19;
     [self startOperation];
 }
 
-- (void)deleteCallReceiverWithCallReceiver:(TLCallReceiver *)callReceiver {
-    DDLogVerbose(@"%@ deleteCallReceiverWithCallReceiverId", LOG_TAG);
+- (void)deleteCallReceiverWithCallReceiver:(nonnull TLCallReceiver *)callReceiver {
+    DDLogVerbose(@"%@ deleteCallReceiverWithCallReceiver: %@", LOG_TAG, callReceiver);
 
     self.work |= DELETE_CALL_RECEIVER;
     self.state &= ~(DELETE_CALL_RECEIVER | DELETE_CALL_RECEIVER_DONE);
@@ -224,7 +224,7 @@ static const int GET_INVITATION_LINK_DONE = 1 << 19;
     [self startOperation];
 }
 
-- (void)updateCallReceiverWithCallReceiver:(TLCallReceiver *)callReceiver name:(NSString *)name description:(NSString *)description avatar:(UIImage *)avatar largeAvatar:(UIImage *)largeAvatar capabilities:(TLCapabilities *)capabilities {
+- (void)updateCallReceiverWithCallReceiver:(nonnull TLCallReceiver *)callReceiver name:(nonnull NSString *)name description:(nullable NSString *)description avatar:(nullable UIImage *)avatar largeAvatar:(nullable UIImage *)largeAvatar capabilities:(nullable TLCapabilities *)capabilities {
     DDLogVerbose(@"%@ updateCallReceiverWithCallReceiver: name: %@ description: %@", LOG_TAG, name, description);
 
     self.callReceiver = callReceiver;
@@ -330,7 +330,7 @@ static const int GET_INVITATION_LINK_DONE = 1 << 19;
             TLImageService *imageService = [self.twinmeContext getImageService];
             [imageService getImageWithImageId:self.profileAvatarId kind:TLImageServiceKindLarge withBlock:^(TLBaseServiceErrorCode status, UIImage *image) {
                 self.state |= GET_PROFILE_AVATAR_DONE;
-                if (status == TLBaseServiceErrorCodeSuccess && image) {
+                if (status == TLBaseServiceErrorCodeSuccess && image && [(id)self.delegate respondsToSelector:@selector(onGetProfileAvatar:)]) {
                     dispatch_async(dispatch_get_main_queue(), ^{
                         if (self.delegate) {
                             [(id<CallReceiverServiceDelegate>)self.delegate onGetProfileAvatar:image];
@@ -411,14 +411,15 @@ static const int GET_INVITATION_LINK_DONE = 1 << 19;
             
             TLFilter *filter = [self.twinmeContext createSpaceFilter];
             filter.acceptWithObject = ^BOOL(id<TLDatabaseObject>  _Nonnull object) {
+                if (![object isKindOfClass:[TLCallReceiver class]]) {
+                    return NO;
+                }
                 TLCallReceiver *callReceiver = (TLCallReceiver *)object;
                 return !callReceiver.isTransfer;
             };
         
             [self.twinmeContext findCallReceiversWithFilter:filter withBlock:^(NSMutableArray<TLCallReceiver *> *callReceivers) {
-                dispatch_async(dispatch_get_main_queue(), ^{
-                    [self onGetCallReceivers:callReceivers];
-                });
+                [self onGetCallReceivers:callReceivers];
             }];
             return;
         }
@@ -469,6 +470,12 @@ static const int GET_INVITATION_LINK_DONE = 1 << 19;
             self.state |= CHANGE_CALL_RECEIVER_TWINCODE;
             
             [self.twinmeContext changeCallReceiverTwincodeWithCallReceiver:self.callReceiver withBlock:^(TLBaseServiceErrorCode errorCode, TLCallReceiver * _Nullable callReceiver) {
+                if (errorCode != TLBaseServiceErrorCodeSuccess || !callReceiver) {
+                    self.state |= CHANGE_CALL_RECEIVER_TWINCODE_DONE;
+                    [self onErrorWithOperationId:CHANGE_CALL_RECEIVER_TWINCODE errorCode:errorCode errorParameter:nil];
+                    [self onOperation];
+                    return;
+                }
                 [self onChangeCallReceiverTwincode:callReceiver];
             }];
             return;
@@ -485,7 +492,7 @@ static const int GET_INVITATION_LINK_DONE = 1 << 19;
     [self hideProgressIndicator];
 }
 
-- (void)onCreateCallReceiver:(TLCallReceiver *)callReceiver {
+- (void)onCreateCallReceiver:(nonnull TLCallReceiver *)callReceiver {
     DDLogVerbose(@"%@ onCreateCallReceiver: %@", LOG_TAG, callReceiver);
 
     self.state |= CREATE_CALL_RECEIVER_DONE;
@@ -495,13 +502,12 @@ static const int GET_INVITATION_LINK_DONE = 1 << 19;
     [self onOperation];
 }
 
-- (void)onGetCallReceiver:(TLBaseServiceErrorCode)errorCode callReceiver:(TLCallReceiver *)callReceiver {
+- (void)onGetCallReceiver:(TLBaseServiceErrorCode)errorCode callReceiver:(nullable TLCallReceiver *)callReceiver {
     DDLogVerbose(@"%@ onGetCallReceiver: %d callReceiver: %@", LOG_TAG, errorCode, callReceiver);
 
     self.state |= GET_CALL_RECEIVER_DONE;
     if (callReceiver) {
         self.twincodeOutbound = callReceiver.twincodeOutbound;
-        self.invitationKind = callReceiver.isTransfer ? TLTwincodeURIKindTransfer : TLTwincodeURIKindCall;
         if (callReceiver.isTransfer) {
             self.invitationKind = TLTwincodeURIKindTransfer;
         } else if (callReceiver.isConference) {
@@ -511,10 +517,11 @@ static const int GET_INVITATION_LINK_DONE = 1 << 19;
         }
         self.work |= GET_INVITATION_LINK;
         self.state &= ~(GET_INVITATION_LINK | GET_INVITATION_LINK_DONE);
-        dispatch_async(dispatch_get_main_queue(), ^{
-            [(id <CallReceiverServiceDelegate>) self.delegate onGetCallReceiver:callReceiver];
-        });
     }
+    // The delegate accepts a nil call receiver to report the not found case.
+    dispatch_async(dispatch_get_main_queue(), ^{
+        [(id <CallReceiverServiceDelegate>) self.delegate onGetCallReceiver:callReceiver];
+    });
     [self onOperation];
 }
 
@@ -530,7 +537,7 @@ static const int GET_INVITATION_LINK_DONE = 1 << 19;
     [self onOperation];
 }
 
-- (void)onGetCallReceivers:(NSArray<TLCallReceiver *> *)callReceivers {
+- (void)onGetCallReceivers:(nonnull NSArray<TLCallReceiver *> *)callReceivers {
     DDLogVerbose(@"%@ onGetCallReceivers: %@", LOG_TAG, callReceivers);
 
     self.state |= GET_CALL_RECEIVERS_DONE;
@@ -553,7 +560,7 @@ static const int GET_INVITATION_LINK_DONE = 1 << 19;
     [self onOperation];
 }
 
-- (void)onUpdateCallReceiver:(TLCallReceiver *)callReceiver {
+- (void)onUpdateCallReceiver:(nonnull TLCallReceiver *)callReceiver {
     DDLogVerbose(@"%@ onUpdateCallReceiver: %@", LOG_TAG, callReceiver);
 
     self.state |= UPDATE_CALL_RECEIVER_DONE;
@@ -568,8 +575,8 @@ static const int GET_INVITATION_LINK_DONE = 1 << 19;
     [self onOperation];
 }
 
--(void)onChangeCallReceiverTwincode:(TLCallReceiver *)callReceiver {
-    DDLogVerbose(@"%@ onUpdateCallReceiver: %@", LOG_TAG, callReceiver);
+- (void)onChangeCallReceiverTwincode:(nonnull TLCallReceiver *)callReceiver {
+    DDLogVerbose(@"%@ onChangeCallReceiverTwincode: %@", LOG_TAG, callReceiver);
 
     self.state |= CHANGE_CALL_RECEIVER_TWINCODE_DONE;
     self.callReceiver = callReceiver;

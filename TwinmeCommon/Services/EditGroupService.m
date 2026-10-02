@@ -56,9 +56,9 @@ static const int GET_GROUP_AVATAR_DONE = 1 << 6;
 
 - (void)onUpdateGroup:(nonnull TLGroup *)group;
 
-- (void)onLeaveGroup:(id<TLGroupConversation>)group memberTwincodeId:(NSUUID *)memberTwincodeId;
+- (void)onLeaveGroup:(nonnull id<TLGroupConversation>)group memberTwincodeId:(nonnull NSUUID *)memberTwincodeId;
 
-- (void)onDeleteGroup:(NSUUID *)groupId;
+- (void)onDeleteGroup:(nonnull NSUUID *)groupId;
 
 - (void)onErrorWithOperationId:(int)operationId errorCode:(TLBaseServiceErrorCode)errorCode errorParameter:(nullable NSString *)errorParameter;
 
@@ -90,7 +90,7 @@ static const int GET_GROUP_AVATAR_DONE = 1 << 6;
     return self;
 }
 
-- (void)onUpdateGroupWithRequestId:(int64_t)requestId group:(TLGroup *)group {
+- (void)onUpdateGroupWithRequestId:(int64_t)requestId group:(nonnull TLGroup *)group {
     DDLogVerbose(@"%@ onUpdateGroupWithRequestId: %lld group: %@", LOG_TAG, requestId, group);
     
     int operationId = [self.service getOperation:requestId];
@@ -101,7 +101,7 @@ static const int GET_GROUP_AVATAR_DONE = 1 << 6;
     [(EditGroupService *)self.service onUpdateGroup:group];
 }
 
-- (void)onLeaveGroupWithRequestId:(int64_t)requestId group:(id <TLGroupConversation>)group memberId:(NSUUID *)memberId {
+- (void)onLeaveGroupWithRequestId:(int64_t)requestId group:(nonnull id <TLGroupConversation>)group memberId:(nonnull NSUUID *)memberId {
     DDLogVerbose(@"%@ onLeaveGroupWithRequestId: %lld group: %@ memberId: %@", LOG_TAG, requestId, group, memberId);
     
     [self.service finishOperation:requestId];
@@ -109,7 +109,7 @@ static const int GET_GROUP_AVATAR_DONE = 1 << 6;
     [(EditGroupService *)self.service onLeaveGroup:group memberTwincodeId:memberId];
 }
 
-- (void)onDeleteGroupWithRequestId:(int64_t)requestId groupId:(NSUUID *)groupId {
+- (void)onDeleteGroupWithRequestId:(int64_t)requestId groupId:(nonnull NSUUID *)groupId {
     DDLogVerbose(@"%@ onDeleteGroupWithRequestId: %lld groupId: %@", LOG_TAG, requestId, groupId);
     
     [self.service finishOperation:requestId];
@@ -118,7 +118,8 @@ static const int GET_GROUP_AVATAR_DONE = 1 << 6;
 }
 
 - (void)onErrorWithRequestId:(int64_t)requestId errorCode:(TLBaseServiceErrorCode)errorcode errorParameter:(nullable NSString *)errorParameter {
-    
+    DDLogVerbose(@"%@ onErrorWithRequestId: %lld errorCode: %d errorParameter: %@", LOG_TAG, requestId, errorcode, errorParameter);
+
     int operationId = [self.service getOperation:requestId];
     if (!operationId) {
         return;
@@ -221,8 +222,10 @@ static const int GET_GROUP_AVATAR_DONE = 1 << 6;
     // Execute the leaveGroup operation first, don't wait for the network: the operation is queued.
     TLBaseServiceErrorCode result = [[self.twinmeContext getConversationService] leaveGroupWithRequestId:requestId group:self.group memberTwincodeId:memberTwincodeId];
     if (result != TLBaseServiceErrorCodeSuccess) {
-        [self.requestIds removeObjectForKey:[NSNumber numberWithLongLong:requestId]];
-        [self.delegate hideProgressIndicator];
+        @synchronized (self.requestIds) {
+            [self.requestIds removeObjectForKey:[NSNumber numberWithLongLong:requestId]];
+        }
+        [self hideProgressIndicator];
         
         if ([(id)self.delegate respondsToSelector:@selector(onLeaveGroup:memberTwincodeId:)]) {
             [(id<EditGroupServiceDelegate>)self.delegate onLeaveGroup:self.group memberTwincodeId:memberTwincodeId];
@@ -263,16 +266,14 @@ static const int GET_GROUP_AVATAR_DONE = 1 << 6;
                     self.state |= GET_GROUP_AVATAR_DONE;
                     if (status == TLBaseServiceErrorCodeSuccess && image) {
                         self.avatar = image;
+                        if ([(id)self.delegate respondsToSelector:@selector(onUpdateGroupAvatar:)]) {
+                            dispatch_async(dispatch_get_main_queue(), ^{
+                                [(id<EditGroupServiceDelegate>)self.delegate onUpdateGroupAvatar:image];
+                            });
+                        }
+                    } else if ([(id)self.delegate respondsToSelector:@selector(onUpdateGroupAvatarNotFound)]) {
                         dispatch_async(dispatch_get_main_queue(), ^{
-                            if (self.delegate) {
-                                [(id<EditGroupServiceDelegate>)self.delegate onUpdateGroupAvatar:self.avatar];
-                            }
-                        });
-                    } else {
-                        dispatch_async(dispatch_get_main_queue(), ^{
-                            if (self.delegate) {
-                                [(id<EditGroupServiceDelegate>)self.delegate onUpdateGroupAvatarNotFound];
-                            }
+                            [(id<EditGroupServiceDelegate>)self.delegate onUpdateGroupAvatarNotFound];
                         });
                     }
                     [self onOperation];
@@ -291,8 +292,10 @@ static const int GET_GROUP_AVATAR_DONE = 1 << 6;
             self.state |= UPDATE_GROUP;
             
             int64_t requestId = [self newOperation:UPDATE_GROUP];
-            DDLogVerbose(@"%@ updateGroupProfileWithRequestId: %lld group: %@ name: %@ profileAvatar: %@", LOG_TAG, requestId, self.group, self.name, self.avatar);
-            [self.twinmeContext updateGroupWithRequestId:requestId group:self.group name:self.name description:self.groupDescription groupAvatar:self.avatar groupLargeAvatar:self.largeAvatar capabilities:self.capabilities];
+            // The leave group flow does not provide a name: keep the current group name.
+            NSString *name = self.name ? self.name : self.group.name;
+            DDLogVerbose(@"%@ updateGroupWithRequestId: %lld group: %@ name: %@ groupAvatar: %@", LOG_TAG, requestId, self.group, name, self.avatar);
+            [self.twinmeContext updateGroupWithRequestId:requestId group:self.group name:name description:self.groupDescription groupAvatar:self.avatar groupLargeAvatar:self.largeAvatar capabilities:self.capabilities];
             return;
         }
         if ((self.state & UPDATE_GROUP_DONE) == 0) {
@@ -321,16 +324,17 @@ static const int GET_GROUP_AVATAR_DONE = 1 << 6;
     [self hideProgressIndicator];
 }
 
-- (void)onUpdateGroup:(TLGroup *)group {
+- (void)onUpdateGroup:(nonnull TLGroup *)group {
     DDLogVerbose(@"%@ onUpdateGroup: %@", LOG_TAG, group);
     
     self.state |= UPDATE_GROUP_DONE;
+    self.group = group;
     
-    [self runOnUpdateGroup:self.group avatar:self.avatar];
+    [self runOnUpdateGroup:group avatar:self.avatar];
     [self onOperation];
 }
 
-- (void)onLeaveGroup:(id<TLGroupConversation>)group memberTwincodeId:(NSUUID *)memberTwincodeId {
+- (void)onLeaveGroup:(nonnull id<TLGroupConversation>)group memberTwincodeId:(nonnull NSUUID *)memberTwincodeId {
     DDLogVerbose(@"%@ onLeaveGroup group: %@ memberTwincodeId: %@", LOG_TAG, group, memberTwincodeId);
     
     if (!self.group || ![self.group.uuid isEqual:group.contactId]) {
@@ -344,7 +348,7 @@ static const int GET_GROUP_AVATAR_DONE = 1 << 6;
     [self onOperation];
 }
 
-- (void)onDeleteGroup:(NSUUID *)groupId {
+- (void)onDeleteGroup:(nonnull NSUUID *)groupId {
     DDLogVerbose(@"%@ onDeleteGroup: %@", LOG_TAG, groupId);
     
     if ([groupId isEqual:self.group.uuid]) {
@@ -355,7 +359,7 @@ static const int GET_GROUP_AVATAR_DONE = 1 << 6;
     [self onOperation];
 }
 
-- (void)onErrorWithOperationId:(int)operationId errorCode:(TLBaseServiceErrorCode)errorCode errorParameter:(NSString *)errorParameter {
+- (void)onErrorWithOperationId:(int)operationId errorCode:(TLBaseServiceErrorCode)errorCode errorParameter:(nullable NSString *)errorParameter {
     DDLogVerbose(@"%@ onErrorWithOperationId: %d errorCode: %d errorParameter: %@", LOG_TAG, operationId, errorCode, errorParameter);
     
     // Wait for reconnection

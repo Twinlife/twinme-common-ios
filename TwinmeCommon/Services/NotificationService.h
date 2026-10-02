@@ -46,6 +46,6 @@
 
 - (void)deleteNotification:(nonnull TLNotification *)notification;
 
-- (void)getGroupMemberWithNotification:(nonnull TLNotification *)notification withBlock:(nullable void (^)(TLGroupMember *_Nonnull member, UIImage *_Nullable image))block;
+- (void)getGroupMemberWithNotification:(nonnull TLNotification *)notification withBlock:(nonnull void (^)(TLGroupMember *_Nonnull member, UIImage *_Nullable image))block;
 
 @end

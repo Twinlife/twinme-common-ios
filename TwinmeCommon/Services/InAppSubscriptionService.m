@@ -1,5 +1,5 @@
 /*
- *  Copyright (c) 2022-2024 twinlife SA.
+ *  Copyright (c) 2022-2026 twinlife SA.
  *  SPDX-License-Identifier: AGPL-3.0-only
  *
  *  Contributors:
@@ -43,14 +43,14 @@ static const int GET_SUBSCRIPTION_IMAGE_DONE = 1 << 7;
 
 @property (readonly, nullable) NSUUID *subscriptionTwincodeId;
 @property (nullable) TLImageId *subscriptionImageId;
-@property (nonatomic, nonnull) NSString *productId;
-@property (nonatomic, nonnull) NSString *purchaseToken;
-@property (nonatomic, nonnull) NSString *purchaseOrderId;
+@property (nonatomic, nullable) NSString *productId;
+@property (nonatomic, nullable) NSString *purchaseToken;
+@property (nonatomic, nullable) NSString *purchaseOrderId;
 @property (nonatomic, nullable) TLTwincodeOutbound *subscriptionTwincode;
 
 @property (nonatomic) int work;
 
-@property (nonatomic) InAppSubscriptionServiceAccountServiceDelegate *accountServiceDelegate;
+@property (nonatomic, readonly, nonnull) InAppSubscriptionServiceAccountServiceDelegate *accountServiceDelegate;
 
 - (void)onOperation;
 
@@ -64,7 +64,7 @@ static const int GET_SUBSCRIPTION_IMAGE_DONE = 1 << 7;
 
 @interface InAppSubscriptionServiceTwinmeContextDelegate : AbstractTwinmeContextDelegate
 
-- (instancetype)initWithService:(InAppSubscriptionService *)service;
+- (nonnull instancetype)initWithService:(nonnull InAppSubscriptionService *)service;
 
 @end
 
@@ -77,9 +77,9 @@ static const int GET_SUBSCRIPTION_IMAGE_DONE = 1 << 7;
 
 @implementation InAppSubscriptionServiceTwinmeContextDelegate
 
-- (instancetype)initWithService:(InAppSubscriptionService *)service {
+- (nonnull instancetype)initWithService:(nonnull InAppSubscriptionService *)service {
     DDLogVerbose(@"%@ initWithService: %@", LOG_TAG, service);
-    
+
     self = [super initWithService:service];
     return self;
 }
@@ -92,9 +92,9 @@ static const int GET_SUBSCRIPTION_IMAGE_DONE = 1 << 7;
 
 @interface InAppSubscriptionServiceAccountServiceDelegate : NSObject <TLAccountServiceDelegate>
 
-@property (weak) InAppSubscriptionService *service;
+@property (weak, nullable) InAppSubscriptionService *service;
 
-- (instancetype)initWithService:(InAppSubscriptionService *)service;
+- (nonnull instancetype)initWithService:(nonnull InAppSubscriptionService *)service;
 
 @end
 
@@ -107,9 +107,9 @@ static const int GET_SUBSCRIPTION_IMAGE_DONE = 1 << 7;
 
 @implementation InAppSubscriptionServiceAccountServiceDelegate
 
-- (instancetype)initWithService:(InAppSubscriptionService *)service {
+- (nonnull instancetype)initWithService:(nonnull InAppSubscriptionService *)service {
     DDLogVerbose(@"%@ initWithService: %@", LOG_TAG, service);
-    
+
     self = [super init];
     
     if (self) {
@@ -142,8 +142,8 @@ static const int GET_SUBSCRIPTION_IMAGE_DONE = 1 << 7;
 @implementation InAppSubscriptionService
 
 - (nullable instancetype)initWithTwinmeContext:(nonnull TLTwinmeContext *)twinmeContext subscriptionTwincodeId:(nullable NSUUID *)subscriptionTwincodeId delegate:(nonnull id <InAppSubscriptionServiceDelegate>)delegate {
-    DDLogVerbose(@"%@ initWithTwinmeContext: %@ delegate: %@", LOG_TAG, twinmeContext, delegate);
-    
+    DDLogVerbose(@"%@ initWithTwinmeContext: %@ subscriptionTwincodeId: %@ delegate: %@", LOG_TAG, twinmeContext, subscriptionTwincodeId, delegate);
+
     self = [super initWithTwinmeContext:twinmeContext tag:LOG_TAG delegate:delegate];
     
     if (self) {
@@ -181,6 +181,8 @@ static const int GET_SUBSCRIPTION_IMAGE_DONE = 1 << 7;
             self.state &= ~GET_SUBSCRIPTION_IMAGE;
         }
     }
+
+    [super onTwinlifeOnline];
 }
 
 - (void)dispose {
@@ -217,8 +219,8 @@ static const int GET_SUBSCRIPTION_IMAGE_DONE = 1 << 7;
 #pragma mark - Private methods
 
 - (void)onSubscribeUpdate:(TLBaseServiceErrorCode)errorCode done:(int)done {
-    DDLogVerbose(@"%@ onSubscribeUpdate: %d operationMask: %d", LOG_TAG, errorCode, done);
-    
+    DDLogVerbose(@"%@ onSubscribeUpdate: %d done: %d", LOG_TAG, errorCode, done);
+
     // When we are offline or failed to send the request, we must retry.
     if (errorCode == TLBaseServiceErrorCodeTwinlifeOffline) {
 
@@ -227,9 +229,11 @@ static const int GET_SUBSCRIPTION_IMAGE_DONE = 1 << 7;
     }
 
     self.state |= done;
+    // Query the account service from the twinlife executor thread, not from the main UI thread.
+    BOOL isSubscribed = errorCode == TLBaseServiceErrorCodeSuccess && [[self.twinmeContext getAccountService] isFeatureSubscribedWithName:@"group-call"];
     dispatch_async(dispatch_get_main_queue(), ^{
         if (errorCode == TLBaseServiceErrorCodeSuccess) {
-            if ([[self.twinmeContext getAccountService] isFeatureSubscribedWithName:@"group-call"]) {
+            if (isSubscribed) {
                 [(id<InAppSubscriptionServiceDelegate>)self.delegate onSubscribeSuccess];
             } else {
                 [(id<InAppSubscriptionServiceDelegate>)self.delegate onSubscribeCancel];
@@ -366,6 +370,7 @@ static const int GET_SUBSCRIPTION_IMAGE_DONE = 1 << 7;
             }
         });
     }
+    [self onOperation];
 }
 
 @end

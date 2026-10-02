@@ -52,11 +52,11 @@ static const int STOP_SERVICE = 1 << 20;
 //
 
 @class AccountMigrationServiceTwinmeContextDelegate;
-@class AccountMigrationServiceDelegate;
+@class AccountMigrationServiceListener;
 
 @interface AccountMigrationService ()
 
-@property (nonatomic, readonly, nonnull) AccountMigrationServiceDelegate *accountMigrationServiceDelegate;
+@property (nonatomic, readonly, nonnull) AccountMigrationServiceListener *accountMigrationServiceDelegate;
 
 @property (nonatomic) int work;
 @property (nonatomic, nullable) TLAccountMigrationVersion *peerVersion;
@@ -82,7 +82,7 @@ static const int STOP_SERVICE = 1 << 20;
 - (void)onUpdateAccountMigrationWithAccountMigration:(nonnull TLAccountMigration *)accountMigration;
 - (void)onDeleteAccountMigrationWithAccountMigrationId:(nonnull NSUUID *)accountMigrationId;
 - (void)onQueryStatsWithPeerInfo:(nonnull TLQueryInfo *)peerInfo localInfo:(nonnull TLQueryInfo *)localInfo;
-- (BOOL)onStatusChangeWithAccountMigrationId:(nonnull NSUUID *)accountMigrationId status:(TLAccountMigrationStatus *)status;
+- (BOOL)onStatusChangeWithAccountMigrationId:(nonnull NSUUID *)accountMigrationId status:(nonnull TLAccountMigrationStatus *)status;
 - (void)onTerminateMigrationWithRequestId:(int64_t)requestId operation:(nullable NSNumber *)operation commit:(BOOL)commit done:(BOOL)done;
 @end
 
@@ -119,13 +119,13 @@ static const int STOP_SERVICE = 1 << 20;
 }
 
 - (void)onConnect {
-    DDLogVerbose(@"%@ onNetworkConnect", LOG_TAG);
+    DDLogVerbose(@"%@ onConnect", LOG_TAG);
     
     [self.service onConnectionStatusChange:TLConnectionStatusConnected];
 }
 
 - (void)onDisconnect {
-    DDLogVerbose(@"%@ onNetworkDisconnect", LOG_TAG);
+    DDLogVerbose(@"%@ onDisconnect", LOG_TAG);
     
     [self.service onConnectionStatusChange:TLConnectionStatusNoService];
 }
@@ -142,7 +142,7 @@ static const int STOP_SERVICE = 1 << 20;
     [self.service onConnectionStatusChange:TLConnectionStatusNoInternet];
 }
 
-- (void)onUpdateAccountMigrationWithRequestId:(int64_t)requestId accountMigration:(TLAccountMigration *)accountMigration {
+- (void)onUpdateAccountMigrationWithRequestId:(int64_t)requestId accountMigration:(nonnull TLAccountMigration *)accountMigration {
     DDLogVerbose(@"%@ onUpdateAccountMigrationWithRequestId: %lld accountMigration:%@", LOG_TAG, requestId, accountMigration);
     
     NSUUID *accountMigrationId = accountMigration.uuid;
@@ -155,7 +155,7 @@ static const int STOP_SERVICE = 1 << 20;
     [service onOperation];
 }
 
-- (void)onDeleteAccountMigrationWithRequestId:(int64_t)requestId accountMigrationId:(NSUUID *)accountMigrationId {
+- (void)onDeleteAccountMigrationWithRequestId:(int64_t)requestId accountMigrationId:(nonnull NSUUID *)accountMigrationId {
     DDLogVerbose(@"%@ onDeleteAccountMigrationWithRequestId: %lld accountMigration:%@", LOG_TAG, requestId, accountMigrationId.UUIDString);
     
     AccountMigrationService *service = (AccountMigrationService *)self.service;
@@ -170,42 +170,46 @@ static const int STOP_SERVICE = 1 << 20;
 
 @end
 
-@interface AccountMigrationServiceDelegate : NSObject<TLAccountMigrationServiceDelegate>
+//
+// Interface: AccountMigrationServiceListener
+//
 
-@property (nonatomic, readonly, nonnull) AccountMigrationService *service;
+@interface AccountMigrationServiceListener : NSObject<TLAccountMigrationServiceDelegate>
+
+@property (nonatomic, weak, nullable) AccountMigrationService *service;
 
 - (nonnull instancetype)initWithService:(nonnull AccountMigrationService *)service;
 
 @end
 
-@implementation AccountMigrationServiceDelegate
+//
+// Implementation: AccountMigrationServiceListener
+//
+
+#undef LOG_TAG
+#define LOG_TAG @"AccountMigrationServiceListener"
+
+@implementation AccountMigrationServiceListener
 
 - (nonnull instancetype)initWithService:(nonnull AccountMigrationService *)service {
+    DDLogVerbose(@"%@ initWithService: %@", LOG_TAG, service);
+
     self = [super init];
-    
+
     if (self) {
         _service = service;
     }
     return self;
 }
 
-
-
 - (void)onQueryStatsWithRequestId:(int64_t)requestId peerInfo:(nonnull TLQueryInfo *)peerInfo localInfo:(nonnull TLQueryInfo *)localInfo {
     DDLogVerbose(@"%@ onQueryStatsWithRequestId: %lld peerInfo:%@ localInfo:%@", LOG_TAG, requestId, peerInfo, localInfo);
-    
+
     // onQueryStats can be called two times: once with our requestId and another time with DEFAULT_REQUEST_ID.
     if (requestId != TLBaseService.DEFAULT_REQUEST_ID) {
-        @synchronized (self.service.requestIds) {
-            NSNumber *lRequestId = [NSNumber numberWithLongLong:requestId];
-            NSNumber *operationId = self.service.requestIds[lRequestId];
-            if (operationId == nil) {
-                return;
-            }
-            
-            [self.service.requestIds removeObjectForKey:lRequestId];
+        if (![self.service getOperation:requestId]) {
+            return;
         }
-        
     }
 
     [self.service onQueryStatsWithPeerInfo:peerInfo localInfo:localInfo];
@@ -243,21 +247,15 @@ static const int STOP_SERVICE = 1 << 20;
     [self.service onOperation];
 }
 
-- (void)onErrorWithRequestId:(int64_t)requestId errorCode:(TLBaseServiceErrorCode)errorcode errorParameter:(NSString *)errorParameter {
+- (void)onErrorWithRequestId:(int64_t)requestId errorCode:(TLBaseServiceErrorCode)errorcode errorParameter:(nullable NSString *)errorParameter {
     DDLogVerbose(@"%@ onErrorWithRequestId:%lld errorCode:%d errorParameter:%@", LOG_TAG, requestId, errorcode, errorParameter);
-    
-    NSNumber *operationId;
-    
-    @synchronized (self.service.requestIds) {
-        NSNumber *lRequestId = [NSNumber numberWithLongLong:requestId];
-        operationId = self.service.requestIds[lRequestId];
-        if (operationId == nil) {
-            return;
-        }
-        [self.service.requestIds removeObjectForKey:lRequestId];
+
+    int operationId = [self.service getOperation:requestId];
+    if (!operationId) {
+        return;
     }
 
-    [self.service onErrorWithOperationId:operationId.intValue errorCode:errorcode errorParameter:errorParameter];
+    [self.service onErrorWithOperationId:operationId errorCode:errorcode errorParameter:errorParameter];
     [self.service onOperation];
 }
 
@@ -286,7 +284,7 @@ static const int STOP_SERVICE = 1 << 20;
         _initiator = NO;
         _startTime = 0;
         
-        _accountMigrationServiceDelegate = [[AccountMigrationServiceDelegate alloc] initWithService:self];
+        _accountMigrationServiceDelegate = [[AccountMigrationServiceListener alloc] initWithService:self];
         self.twinmeContextDelegate = [[AccountMigrationServiceTwinmeContextDelegate alloc] initWithService:self];
         [self.twinmeContext addDelegate:self.twinmeContextDelegate];
     }
@@ -320,8 +318,10 @@ static const int STOP_SERVICE = 1 << 20;
 - (void)outgoingMigrationWithAccountMigrationId:(nonnull NSUUID *)accountMigrationId {
     DDLogVerbose(@"%@ outgoingMigrationWithAccountMigrationId: %@ incoming: %@", LOG_TAG, accountMigrationId, self.incomingAccountMigrationId);
 
-    // If the incoming account migration is already running, we must ignore this outgoing migration.
+    // If the incoming account migration is already running, we must ignore this outgoing migration
+    // but report the current state because the observer could have missed the previous updates.
     if ([accountMigrationId isEqual:self.incomingAccountMigrationId]) {
+        [self dispatchUpdateMigrationState];
         return;
     }
     self.work |= OUTGOING_MIGRATION;
@@ -333,6 +333,7 @@ static const int STOP_SERVICE = 1 << 20;
     self.accountMigrationId = accountMigrationId;
     
     [self startOperation];
+    [self dispatchUpdateMigrationState];
 }
 
 - (void)startMigration {
@@ -360,7 +361,8 @@ static const int STOP_SERVICE = 1 << 20;
 }
 
 - (void)getMigrationState {
-    
+    DDLogVerbose(@"%@ getMigrationState", LOG_TAG);
+
     [self dispatchUpdateMigrationState];
 }
 
@@ -370,7 +372,10 @@ static const int STOP_SERVICE = 1 << 20;
     self.isTwinlifeReady = YES;
     self.accountMigrationService = self.twinmeContext.getAccountMigrationService;
     [self.accountMigrationService addDelegate:self.accountMigrationServiceDelegate];
-    self.accountMigrationId = [self.accountMigrationService getActiveDeviceMigrationId];
+    // Do not override the migration id when an outgoing migration was already requested.
+    if (!self.accountMigrationId) {
+        self.accountMigrationId = [self.accountMigrationService getActiveDeviceMigrationId];
+    }
 
     // If a migration was active, proceed with it.
     if (self.accountMigrationId) {
@@ -382,7 +387,7 @@ static const int STOP_SERVICE = 1 << 20;
 }
 
 - (void)stopService {
-    DDLogVerbose(@"%@ cleanup", LOG_TAG);
+    DDLogVerbose(@"%@ stopService", LOG_TAG);
 
     self.work |= STOP_SERVICE;
     self.work &= ~(GET_ACCOUNT_MIGRATION | OUTGOING_MIGRATION | ACCEPT_MIGRATION | START_MIGRATION | QUERY_STAT | TERMINATE_PHASE1 | TERMINATE_PHASE2);
@@ -394,9 +399,6 @@ static const int STOP_SERVICE = 1 << 20;
 - (void)cleanup {
     DDLogVerbose(@"%@ cleanup", LOG_TAG);
 
-    // if (self.isTwinlifeReady) {
-    //    [self.accountMigrationService removeDelegate:self.accountMigrationServiceDelegate];
-    // }
     if (self.networkLock) {
         [self.networkLock releaseLock];
         self.networkLock = nil;
@@ -404,6 +406,7 @@ static const int STOP_SERVICE = 1 << 20;
 
     // Reset state to make sure the service is ready for a next account migration (after a cancel for example).
     self.work = 0;
+    self.state = 0;
     self.acceptAny = NO;
     self.migrationState = TLAccountMigrationStateStarting;
     self.commit = NO;
@@ -417,7 +420,9 @@ static const int STOP_SERVICE = 1 << 20;
     self.peerVersion = nil;
     self.incomingAccountMigrationId = nil;
     self.status = nil;
-    [self.requestIds removeAllObjects];
+    @synchronized (self.requestIds) {
+        [self.requestIds removeAllObjects];
+    }
 
     [self.accountMigrationService cleanup];
 }
@@ -433,7 +438,8 @@ static const int STOP_SERVICE = 1 << 20;
 #pragma mark - Private methods
 
 - (BOOL)isConnected {
-    
+    DDLogVerbose(@"%@ isConnected", LOG_TAG);
+
     return self.status && self.status.isConnected;
 }
 
@@ -519,8 +525,9 @@ static const int STOP_SERVICE = 1 << 20;
                 self.state |= GET_ACCOUNT_MIGRATION_DONE;
                 [self onOperation];
             }];
+            return;
         }
-        
+
         if ((self.state & GET_ACCOUNT_MIGRATION_DONE) == 0) {
             return;
         }
@@ -661,7 +668,7 @@ static const int STOP_SERVICE = 1 << 20;
     }
 
     //
-    // Work step: send the terminate-migration message to proceed to termination phase2: tell the peer we have done it.
+    // Work step: final shutdown of the migration once the peer acknowledged the termination.
     //
     if (self.accountMigration && [self isConnected] && (self.work & FINAL_SHUTDOWN) != 0) {
         if ((self.state & FINAL_SHUTDOWN) == 0) {
@@ -705,7 +712,7 @@ static const int STOP_SERVICE = 1 << 20;
         return;
     }
     
-    self.state |= STOP_SERVICE;
+    self.state &= ~STOP_SERVICE;
     self.work |= STOP_SERVICE;
     
     // And send a new state with canceled state so that the activity is aware of the cancel.
@@ -723,7 +730,7 @@ static const int STOP_SERVICE = 1 << 20;
     [self dispatchUpdateMigrationState];
 }
 
-- (BOOL)onStatusChangeWithAccountMigrationId:(nonnull NSUUID *)accountMigrationId status:(TLAccountMigrationStatus *)status {
+- (BOOL)onStatusChangeWithAccountMigrationId:(nonnull NSUUID *)accountMigrationId status:(nonnull TLAccountMigrationStatus *)status {
     DDLogVerbose(@"%@ onStatusChangeWithAccountMigrationId: %@ status: %@", LOG_TAG, accountMigrationId.UUIDString, status);
     
     TLAccountMigrationState state = status.state;
@@ -766,10 +773,13 @@ static const int STOP_SERVICE = 1 << 20;
         
         // P2P connection canceled or migration canceled: delete the migration object.
         self.state &= ~(DELETE_MIGRATION | DELETE_MIGRATION_DONE);
-        self.work |= DELETE_MIGRATION | DELETE_MIGRATION_DONE;
+        self.work |= DELETE_MIGRATION;
         return YES;
-    } else if (state == TLAccountMigrationStateTerminate && (self.work & TERMINATE_PHASE1) == 0 && self.initiator) {
-        
+    } else if (state == TLAccountMigrationStateTerminate && (self.work & TERMINATE_PHASE1) == 0
+               && (self.initiator || ((self.state & TERMINATE_PHASE1) == 0 && [self.accountMigrationService isInitiatorWithAccountMigrationId:accountMigrationId]))) {
+        // The initiator flag is lost when the application is restarted: also check the saved flag
+        // unless the terminate phase 1 was already received from the peer.
+
         // Start the terminate phase 1
         self.work |= TERMINATE_PHASE1;
         self.commit = YES;
@@ -814,7 +824,7 @@ static const int STOP_SERVICE = 1 << 20;
    self.work |= DELETE_MIGRATION | TERMINATE_PHASE2;
 }
 
-- (void)onErrorWithOperationId:(int)operationId errorCode:(TLBaseServiceErrorCode)errorCode errorParameter:(NSString *)errorParameter {
+- (void)onErrorWithOperationId:(int)operationId errorCode:(TLBaseServiceErrorCode)errorCode errorParameter:(nullable NSString *)errorParameter {
     DDLogVerbose(@"%@ onErrorWithOperationId: %d errorCode: %d errorParameter:%@", LOG_TAG, operationId, errorCode, errorParameter);
     
     if (errorCode == TLBaseServiceErrorCodeTwinlifeOffline) {
@@ -828,19 +838,31 @@ static const int STOP_SERVICE = 1 << 20;
 }
 
 - (void)dispatchUpdateMigrationState {
+    DDLogVerbose(@"%@ dispatchUpdateMigrationState", LOG_TAG);
+
     if (!self.accountMigrationId) {
         self.accountMigrationId = [self.accountMigrationService getActiveDeviceMigrationId];
     }
     
     id<AccountMigrationServiceDelegate> observer = self.migrationObserver;
     if (observer) {
+        NSUUID *accountMigrationId = self.accountMigrationId;
+        int64_t startTime = self.startTime;
+        TLAccountMigrationState state = self.migrationState;
+        TLAccountMigrationStatus *status = self.status;
+        TLQueryInfo *peerInfo = self.peerQueryInfo;
+        TLQueryInfo *localInfo = self.localQueryInfo;
+        TLAccountMigrationVersion *peerVersion = self.peerVersion;
+        
         dispatch_async(dispatch_get_main_queue(), ^{
-            [observer onUpdateMigrationStateWithMigrationId:self.accountMigrationId startTime:self.startTime state:self.migrationState status:self.status peerInfo:self.peerQueryInfo localInfo:self.localQueryInfo peerVersion:self.peerVersion];
+            [observer onUpdateMigrationStateWithMigrationId:accountMigrationId startTime:startTime state:state status:status peerInfo:peerInfo localInfo:localInfo peerVersion:peerVersion];
         });
     }
 }
 
 - (void)dispatchErrorWithErrorCode:(TLAccountMigrationErrorCode)errorCode {
+    DDLogVerbose(@"%@ dispatchErrorWithErrorCode: %ld", LOG_TAG, (long)errorCode);
+
     id<AccountMigrationServiceDelegate> observer = self.migrationObserver;
     if (observer) {
         dispatch_async(dispatch_get_main_queue(), ^{

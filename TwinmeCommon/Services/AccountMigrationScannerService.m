@@ -40,7 +40,7 @@ static const int BIND_ACCOUNT_MIGRATION = 1 << 6;
 static const int BIND_ACCOUNT_MIGRATION_DONE = 1 << 7;
 
 //
-// Interface: A ()
+// Interface: AccountMigrationScannerService ()
 //
 
 @class ScannerAccountMigrationServiceDelegate;
@@ -48,7 +48,7 @@ static const int BIND_ACCOUNT_MIGRATION_DONE = 1 << 7;
 @interface AccountMigrationScannerService ()
 @property (nonatomic, nullable) NSUUID *twincodeOutboundId;
 @property (nonatomic, nullable) TLTwincodeOutbound *twincodeOutbound;
-@property BOOL hasRelations;
+@property (nonatomic) BOOL hasRelations;
 @property (nonatomic, nullable) TLAccountMigration *accountMigration;
 
 @property (nonatomic, nonnull, readonly) ScannerAccountMigrationServiceDelegate *accountMigrationServiceDelegate;
@@ -93,7 +93,7 @@ static const int BIND_ACCOUNT_MIGRATION_DONE = 1 << 7;
     return self;
 }
 
-- (void)onUpdateAccountMigrationWithRequestId:(int64_t)requestId accountMigration:(TLAccountMigration *)accountMigration {
+- (void)onUpdateAccountMigrationWithRequestId:(int64_t)requestId accountMigration:(nonnull TLAccountMigration *)accountMigration {
     DDLogVerbose(@"%@ onUpdateAccountMigrationWithRequestId: %lld accountMigration: %@", LOG_TAG, requestId, accountMigration);
     
     AccountMigrationScannerService *service = (AccountMigrationScannerService *)self.service;
@@ -112,23 +112,23 @@ static const int BIND_ACCOUNT_MIGRATION_DONE = 1 << 7;
 @end
 
 //
-// Interface: AccountMigrationServiceDelegate
+// Interface: ScannerAccountMigrationServiceDelegate
 //
 
 @interface ScannerAccountMigrationServiceDelegate: NSObject <TLAccountMigrationServiceDelegate>
 
-@property (weak) AccountMigrationScannerService *service;
+@property (weak, nullable) AccountMigrationScannerService *service;
 
 - (nonnull instancetype)initWithService:(nonnull AccountMigrationScannerService *)service;
 
 @end
 
 //
-// Implementation: AccountMigrationServiceDelegate
+// Implementation: ScannerAccountMigrationServiceDelegate
 //
 
 #undef LOG_TAG
-#define LOG_TAG @"AccountMigrationServiceDelegate"
+#define LOG_TAG @"ScannerAccountMigrationServiceDelegate"
 
 @implementation ScannerAccountMigrationServiceDelegate
 
@@ -213,17 +213,10 @@ static const int BIND_ACCOUNT_MIGRATION_DONE = 1 << 7;
 }
 
 - (void)parseURIWithUri:(nonnull NSURL *)uri withBlock:(nonnull void (^)(TLBaseServiceErrorCode, TLTwincodeURI * _Nullable __strong))block {
-    DDLogVerbose(@"%@ parseURIWithUri:%@", LOG_TAG, uri.absoluteString);
-    
-    dispatch_async(self.twinmeContext.twinlife.twinlifeQueue, ^{
-        [self.twinmeContext.getTwincodeOutboundService parseUriWithUri:uri withBlock:^(TLBaseServiceErrorCode errorCode, TLTwincodeURI * _Nullable twincodeUri) {
-            dispatch_async(dispatch_get_main_queue(), ^{
-                block(errorCode, twincodeUri);
-            });
-        }];
-    });
-}
+    DDLogVerbose(@"%@ parseURIWithUri: %@", LOG_TAG, uri);
 
+    [self parseUriWithUri:uri withBlock:block];
+}
 
 - (void)dispose {
     DDLogVerbose(@"%@ dispose", LOG_TAG);
@@ -254,6 +247,8 @@ static const int BIND_ACCOUNT_MIGRATION_DONE = 1 << 7;
             self.state &= ~GET_TWINCODE;
         }
     }
+
+    [super onTwinlifeOnline];
 }
 
 - (void)onOperation {
@@ -305,13 +300,17 @@ static const int BIND_ACCOUNT_MIGRATION_DONE = 1 << 7;
     }
     
     //
-    // Step 1: create the account migration object and its twincode.
+    // Step 2: create the account migration object and its twincode.
     //
     if ((self.work & CREATE_ACCOUNT_MIGRATION) != 0) {
         if ((self.state & CREATE_ACCOUNT_MIGRATION) == 0) {
             self.state |= CREATE_ACCOUNT_MIGRATION;
             
             [self.twinmeContext createAccountMigrationWithBlock:^(TLBaseServiceErrorCode errorCode, TLAccountMigration * _Nullable accountMigration) {
+                if (errorCode != TLBaseServiceErrorCodeSuccess || !accountMigration) {
+                    [self onErrorWithOperationId:CREATE_ACCOUNT_MIGRATION errorCode:errorCode errorParameter:nil];
+                    return;
+                }
                 self.state |= CREATE_ACCOUNT_MIGRATION_DONE;
                 self.accountMigration = accountMigration;
                 
@@ -374,10 +373,10 @@ static const int BIND_ACCOUNT_MIGRATION_DONE = 1 << 7;
         if ((self.state & BIND_ACCOUNT_MIGRATION) == 0) {
             self.state |= BIND_ACCOUNT_MIGRATION;
             
-            DDLogVerbose(@"%@ twinmeContext bindDeviceMigration: twincodeOutboundId=%@", LOG_TAG, self.twincodeOutboundId);
-            
+            DDLogVerbose(@"%@ twinmeContext bindAccountMigration: twincodeOutboundId=%@", LOG_TAG, self.twincodeOutboundId);
+
             [self.twinmeContext bindAccountMigrationWithAccountMigration:self.accountMigration twincodeOutbound:self.twincodeOutbound withBlock:^(TLBaseServiceErrorCode errorCode, TLAccountMigration * _Nullable accountMigration) {
-                DDLogVerbose(@"%@ onBindDeviceMigration: errorCode=%u accountMigration=%@", LOG_TAG, errorCode, accountMigration);
+                DDLogVerbose(@"%@ onBindAccountMigration: errorCode=%d accountMigration=%@", LOG_TAG, errorCode, accountMigration);
                 if (errorCode == TLBaseServiceErrorCodeSuccess && accountMigration) {
                     self.accountMigration = accountMigration;
                     
@@ -406,7 +405,7 @@ static const int BIND_ACCOUNT_MIGRATION_DONE = 1 << 7;
     [self hideProgressIndicator];
 }
 
-- (void)onUpdateAccountMigrationWithAccountMigration:(TLAccountMigration *)accountMigration {
+- (void)onUpdateAccountMigrationWithAccountMigration:(nonnull TLAccountMigration *)accountMigration {
     DDLogVerbose(@"%@ onUpdateAccountMigrationWithAccountMigration: %@", LOG_TAG, accountMigration);
     
     if (!self.accountMigration || ![accountMigration.uuid isEqual:self.accountMigration.uuid]) {
@@ -433,6 +432,9 @@ static const int BIND_ACCOUNT_MIGRATION_DONE = 1 << 7;
 - (void)onStatusChangeWithAccountMigrationId:(nonnull NSUUID *)accountMigrationId status:(nonnull TLAccountMigrationStatus *)status {
     DDLogVerbose(@"%@ onStatusChangeWithAccountMigrationId: %@ status: %@", LOG_TAG, accountMigrationId, status);
 
+    if (!self.accountMigration || ![accountMigrationId isEqual:self.accountMigration.uuid]) {
+        return;
+    }
     if (status.state == TLAccountMigrationStateNegociate) {
         dispatch_async(dispatch_get_main_queue(), ^{
             [(id<AccountMigrationScannerServiceDelegate>)self.delegate onAccountMigrationConnected:accountMigrationId];
@@ -441,25 +443,21 @@ static const int BIND_ACCOUNT_MIGRATION_DONE = 1 << 7;
     }
 }
 
-- (void)onErrorWithOperationId:(int)operationId errorCode:(TLBaseServiceErrorCode)errorCode errorParameter:(NSString *)errorParameter {
-    DDLogVerbose(@"%@ onErrorWithOperationId: %d errorCode: %i errorParameter: %@", LOG_TAG, operationId, errorCode, errorParameter);
-    
+- (void)onErrorWithOperationId:(int)operationId errorCode:(TLBaseServiceErrorCode)errorCode errorParameter:(nullable NSString *)errorParameter {
+    DDLogVerbose(@"%@ onErrorWithOperationId: %d errorCode: %d errorParameter: %@", LOG_TAG, operationId, errorCode, errorParameter);
+
     // Wait for reconnection
     if (errorCode == TLBaseServiceErrorCodeTwinlifeOffline) {
         self.restarted = YES;
         return;
     }
-    
+
     if (operationId == GET_TWINCODE) {
         [self hideProgressIndicator];
-        
+
         if (errorCode == TLBaseServiceErrorCodeItemNotFound || errorCode == TLBaseServiceErrorCodeExpired) {
-            if (self.delegate) {
-                dispatch_async(dispatch_get_main_queue(), ^{
-                    [(id<AccountMigrationScannerServiceDelegate>)self.delegate onGetTwincodeNotFound];
-                });
-            }
-            
+            self.state |= GET_TWINCODE_DONE;
+            [self runOnGetTwincodeNotFound:errorCode];
             return;
         }
     }

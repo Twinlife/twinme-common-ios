@@ -1,5 +1,5 @@
 /*
- *  Copyright (c) 2019-2024 twinlife SA.
+ *  Copyright (c) 2019-2026 twinlife SA.
  *  SPDX-License-Identifier: AGPL-3.0-only
  *
  *  Contributors:
@@ -51,15 +51,11 @@ static const int FIND_CONTACTS_DONE = 1 << 28;
 @interface SpaceService ()
 
 @property (nonatomic, nullable) TLSpace *space;
-@property (nonatomic, nullable) TLSpaceSettings *spaceSettings;
 @property (nonatomic, nullable) NSString *findName;
-@property (nonatomic) NSString *nameProfile;
-@property (nonatomic) UIImage *avatar;
-@property (nonatomic) NSMutableArray *moveContacts;
-@property (nonatomic) TLContact *currentMoveContact;
+@property (nonatomic, nullable) NSMutableArray<TLContact *> *moveContacts;
+@property (nonatomic, nullable) TLContact *currentMoveContact;
 @property (nonatomic) int work;
 @property (nonatomic) int stateDisabled;
-@property int64_t beforeTimestamp;
 
 - (void)onOperation;
 
@@ -69,9 +65,9 @@ static const int FIND_CONTACTS_DONE = 1 << 28;
 
 - (void)onDeleteSpace:(nonnull NSUUID *)spaceId;
 
-- (void)onSetCurrentSpace:(nonnull TLSpace *)space;
+- (void)onSetCurrentSpace:(nullable TLSpace *)space;
 
-- (void)onGetCurrentSpace:(nonnull TLSpace *)space;
+- (void)onGetCurrentSpace:(nullable TLSpace *)space;
 
 - (void)onMoveContactToSpace:(nonnull TLContact *)contact oldSpace:(nonnull TLSpace *)oldSpace;
 
@@ -110,7 +106,7 @@ static const int FIND_CONTACTS_DONE = 1 << 28;
     return self;
 }
 
-- (void)onCreateSpaceWithRequestId:(int64_t)requestId space:(TLSpace *)space {
+- (void)onCreateSpaceWithRequestId:(int64_t)requestId space:(nonnull TLSpace *)space {
     DDLogVerbose(@"%@ onCreateSpaceWithRequestId: %lld space: %@", LOG_TAG, requestId, space);
     
     // We want to be notified when a space is modified even it we did not trigger the create.
@@ -119,7 +115,7 @@ static const int FIND_CONTACTS_DONE = 1 << 28;
     [(SpaceService *)self.service onCreateSpace:space];
 }
 
-- (void)onUpdateSpaceWithRequestId:(int64_t)requestId space:(TLSpace *)space {
+- (void)onUpdateSpaceWithRequestId:(int64_t)requestId space:(nonnull TLSpace *)space {
     DDLogVerbose(@"%@ onUpdateSpaceWithRequestId: %lld space: %@", LOG_TAG, requestId, space);
     
     // We want to be notified when a space is modified even it we did not trigger the update.
@@ -128,7 +124,7 @@ static const int FIND_CONTACTS_DONE = 1 << 28;
     [(SpaceService *)self.service onUpdateSpace:space];
 }
 
-- (void)onDeleteSpaceWithRequestId:(int64_t)requestId spaceId:(NSUUID *)spaceId {
+- (void)onDeleteSpaceWithRequestId:(int64_t)requestId spaceId:(nonnull NSUUID *)spaceId {
     DDLogVerbose(@"%@ onDeleteSpaceWithRequestId: %lld spaceId: %@", LOG_TAG, requestId, spaceId);
     
     // We want to be notified when a space is deleted even it we did not trigger the delete.
@@ -137,13 +133,15 @@ static const int FIND_CONTACTS_DONE = 1 << 28;
     [(SpaceService *)self.service onDeleteSpace:spaceId];
 }
 
-- (void)onSetCurrentSpaceWithRequestId:(int64_t)requestId space:(TLSpace *)space {
+- (void)onSetCurrentSpaceWithRequestId:(int64_t)requestId space:(nonnull TLSpace *)space {
     DDLogVerbose(@"%@ onSetCurrentSpaceWithRequestId: %lld space: %@", LOG_TAG, requestId, space);
+    
+    [self.service finishOperation:requestId];
     
     [(SpaceService *)self.service onSetCurrentSpace:space];
 }
 
-- (void)onMoveToSpaceWithRequestId:(int64_t)requestId contact:(TLContact *)contact oldSpace:(TLSpace *)oldSpace {
+- (void)onMoveToSpaceWithRequestId:(int64_t)requestId contact:(nonnull TLContact *)contact oldSpace:(nonnull TLSpace *)oldSpace {
     DDLogVerbose(@"%@ onMoveToSpaceWithRequestId: %lld contact: %@ oldSpace: %@", LOG_TAG, requestId, contact, oldSpace);
     
     int operationId = [self.service getOperation:requestId];
@@ -154,16 +152,16 @@ static const int FIND_CONTACTS_DONE = 1 << 28;
     [(SpaceService *)self.service onMoveContactToSpace:contact oldSpace:oldSpace];
 }
 
-- (void)onUpdateProfileWithRequestId:(int64_t)requestId profile:(TLProfile *)profile {
+- (void)onUpdateProfileWithRequestId:(int64_t)requestId profile:(nonnull TLProfile *)profile {
     DDLogVerbose(@"%@ onUpdateProfileWithRequestId: %lld profile: %@", LOG_TAG, requestId, profile);
-    
-    // We want to be notified when a space is deleted even it we did not trigger the delete.
+
+    // We want to be notified when a profile is updated even it we did not trigger the update.
     [self.service finishOperation:requestId];
     
     [(SpaceService *)self.service onUpdateProfile:profile];
 }
 
-- (void)onMoveToSpaceWithRequestId:(int64_t)requestId group:(TLGroup *)group oldSpace:(TLSpace *)oldSpace {
+- (void)onMoveToSpaceWithRequestId:(int64_t)requestId group:(nonnull TLGroup *)group oldSpace:(nonnull TLSpace *)oldSpace {
     DDLogVerbose(@"%@ onMoveToSpaceWithRequestId: %lld group: %@ oldSpace: %@", LOG_TAG, requestId, group, oldSpace);
     
     int operationId = [self.service getOperation:requestId];
@@ -211,7 +209,6 @@ static const int FIND_CONTACTS_DONE = 1 << 28;
         }
         
         self.state = self.stateDisabled;
-        self.beforeTimestamp = INT64_MAX;
     }
     return self;
 }
@@ -285,7 +282,7 @@ static const int FIND_CONTACTS_DONE = 1 << 28;
     }
 }
 
-- (void)moveContactsInSpace:(nonnull NSMutableArray *)contacts space:(nonnull TLSpace *)space {
+- (void)moveContactsInSpace:(nonnull NSMutableArray<TLContact *> *)contacts space:(nonnull TLSpace *)space {
     DDLogVerbose(@"%@ moveContactsInSpace: %@ space: %@", LOG_TAG, contacts, space);
     
     self.space = space;
@@ -299,7 +296,7 @@ static const int FIND_CONTACTS_DONE = 1 << 28;
 }
 
 - (void)setCurrentSpace:(nonnull TLSpace *)space {
-    DDLogVerbose(@"%@ setCuurentSpace: %@", LOG_TAG, space);
+    DDLogVerbose(@"%@ setCurrentSpace: %@", LOG_TAG, space);
     
     [self showProgressIndicator];
     int64_t requestId = [self newOperation:SET_CURRENT_SPACE];
@@ -338,8 +335,11 @@ static const int FIND_CONTACTS_DONE = 1 << 28;
         
     TLFilter *filter = [[TLFilter alloc] init];
     filter.acceptWithObject = ^BOOL(id<TLDatabaseObject> object) {
+        if (![object isKindOfClass:[TLContact class]]) {
+            return NO;
+        }
         TLContact *contact = (TLContact *)object;
-        
+
         return !contact.space.settings.isSecret;
     };
     [self showProgressIndicator];
@@ -353,33 +353,36 @@ static const int FIND_CONTACTS_DONE = 1 << 28;
 - (void)isEmptySpace:(nonnull TLSpace *)space {
     DDLogVerbose(@"%@ isEmptySpace: %@", LOG_TAG, space);
     
-    [self.twinmeContext findContactsWithFilter:[self.twinmeContext createSpaceFilter] withBlock:^(NSMutableArray<TLContact *> *contacts) {
-        if(contacts.count > 0) {
+    id delegate = self.delegate;
+    if (![delegate respondsToSelector:@selector(onEmptySpace:empty:)]) {
+        return;
+    }
+    
+    // Look at the contacts and groups owned by the given space (not necessarily the current space).
+    TLFilter *filter = [[TLFilter alloc] init];
+    filter.owner = space;
+    [self.twinmeContext findContactsWithFilter:filter withBlock:^(NSMutableArray<TLContact *> *contacts) {
+        if (contacts.count > 0) {
             dispatch_async(dispatch_get_main_queue(), ^{
-                [(id<SpaceServiceDelegate>)self.delegate onEmptySpace:space empty:NO];
+                [(id<SpaceServiceDelegate>)delegate onEmptySpace:space empty:NO];
             });
             [self onOperation];
         } else {
-            [self.twinmeContext findGroupsWithFilter:[self.twinmeContext createSpaceFilter] withBlock:^(NSMutableArray<TLGroup *> *groups) {
+            [self.twinmeContext findGroupsWithFilter:filter withBlock:^(NSMutableArray<TLGroup *> *groups) {
                 dispatch_async(dispatch_get_main_queue(), ^{
-                    if (groups.count > 0) {
-                        [(id<SpaceServiceDelegate>)self.delegate onEmptySpace:space empty:NO];
-                    } else {
-                        [(id<SpaceServiceDelegate>)self.delegate onEmptySpace:space empty:YES];
-                    }
+                    [(id<SpaceServiceDelegate>)delegate onEmptySpace:space empty:(groups.count == 0)];
                 });
                 [self onOperation];
             }];
         }
     }];
-    
 }
 
 - (void)findContactsByName:(nonnull NSString *)name {
-    DDLogVerbose(@"%@ findSpaceByName: %@", LOG_TAG, name);
+    DDLogVerbose(@"%@ findContactsByName: %@", LOG_TAG, name);
     
     self.findName = [name.lowercaseString stringByFoldingWithOptions:NSDiacriticInsensitiveSearch locale:[NSLocale currentLocale]];
-    self.work = FIND_CONTACTS;
+    self.work |= FIND_CONTACTS;
     self.state &= ~(FIND_CONTACTS | FIND_CONTACTS_DONE);
     [self startOperation];
 }
@@ -408,7 +411,7 @@ static const int FIND_CONTACTS_DONE = 1 << 28;
     [self onOperation];
 }
 
-- (void)onSetCurrentSpace:(nonnull TLSpace *)space {
+- (void)onSetCurrentSpace:(nullable TLSpace *)space {
     DDLogVerbose(@"%@ onSetCurrentSpace: %@", LOG_TAG, space);
     
     self.state |= SET_CURRENT_SPACE_DONE;
@@ -420,7 +423,7 @@ static const int FIND_CONTACTS_DONE = 1 << 28;
     [self onOperation];
 }
 
-- (void)onGetCurrentSpace:(nonnull TLSpace *)space {
+- (void)onGetCurrentSpace:(nullable TLSpace *)space {
     DDLogVerbose(@"%@ onGetCurrentSpace: %@", LOG_TAG, space);
 
     self.state |= GET_CURRENT_SPACE_DONE;
@@ -444,7 +447,7 @@ static const int FIND_CONTACTS_DONE = 1 << 28;
 }
 
 - (void)onMoveGroupToSpace:(nonnull TLGroup *)group oldSpace:(nonnull TLSpace *)oldSpace {
-    DDLogVerbose(@"%@ onMoveGroupToSpace: %@", LOG_TAG, group);
+    DDLogVerbose(@"%@ onMoveGroupToSpace: %@ oldSpace: %@", LOG_TAG, group, oldSpace);
     
     self.state |= MOVE_GROUP_SPACE_DONE;
     [self runOnUpdateGroup:group avatar:nil];
@@ -558,8 +561,11 @@ static const int FIND_CONTACTS_DONE = 1 << 28;
                         
             TLFilter *filter = [[TLFilter alloc] init];
             filter.acceptWithObject = ^BOOL(id<TLDatabaseObject> object) {
+                if (![object isKindOfClass:[TLContact class]]) {
+                    return NO;
+                }
                 TLContact *contact = (TLContact *)object;
-                
+
                 NSString *contactName = [contact.name stringByFoldingWithOptions:NSDiacriticInsensitiveSearch locale:[NSLocale currentLocale]];
                 return [contactName.lowercaseString containsString:self.findName] && !contact.space.settings.isSecret;
             };

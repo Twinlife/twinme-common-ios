@@ -41,6 +41,7 @@ typedef enum {
 #define CREATE_CALL_ROOM_DONE              (1 << 14)
 #define CALLKIT_DONE                       (1 << 15)
 #define FINISH_CALLKIT                     (1 << 16)
+#define CALL_FILTERED                      (1 << 17)
 
 @protocol RTC_OBJC_TYPE(RTCVideoRenderer);
 @class TLPeerConnectionService;
@@ -121,6 +122,11 @@ typedef enum {
 
 /// Returns true if the operation was completed.
 - (BOOL)isDoneOperation:(int)operation;
+
+/// Update the operation states to take into account one of the CXErrorCodeIncomingCallErrorFilteredByBlockList
+/// or CXErrorCodeIncomingCallErrorFilteredByDoNotDisturb (and more generally any CallKit error).
+/// Mark the call with CALL_FILTERED, START_CALL to put the call in a state where we can terminate properly the call.
+- (void)markCallFilteredByCallKit;
 
 /// Get the twincode outbound id used to make the P2P connection.
 - (nullable NSUUID *)twincodeOutboundId;

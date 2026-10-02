@@ -35,7 +35,7 @@ static const int GET_ROOM_MEMBER_DONE = 1 << 9;
 static const int GET_ROOM_MEMBER_AVATAR = 1 << 10;
 static const int GET_ROOM_MEMBER_AVATAR_DONE = 1 << 11;
 
-static int MAX_ROOM_MEMBER = 5;
+static const int MAX_ROOM_MEMBER = 5;
 
 #if 0
 static const int ddLogLevel = DDLogLevelVerbose;
@@ -70,7 +70,7 @@ static const int ddLogLevel = DDLogLevelWarning;
 
 - (void)onDeleteRoom:(nonnull NSUUID *)roomId;
 
-- (void)onGetRoomMembers:(TLRoomCommandResult *)roomCommandResult;
+- (void)onGetRoomMembers:(nonnull TLRoomCommandResult *)roomCommandResult;
 
 @end
 
@@ -139,9 +139,9 @@ static const int ddLogLevel = DDLogLevelWarning;
 
 @interface ShowRoomServiceConversationServiceDelegate : NSObject <TLConversationServiceDelegate>
 
-@property (weak) ShowRoomService *service;
+@property (weak, nullable) ShowRoomService *service;
 
-- (instancetype)initWithService:(ShowRoomService *)service;
+- (nonnull instancetype)initWithService:(nonnull ShowRoomService *)service;
 
 @end
 
@@ -154,9 +154,9 @@ static const int ddLogLevel = DDLogLevelWarning;
 
 @implementation ShowRoomServiceConversationServiceDelegate
 
-- (instancetype)initWithService:(ShowRoomService *)service {
+- (nonnull instancetype)initWithService:(nonnull ShowRoomService *)service {
     DDLogVerbose(@"%@ initWithService: %@", LOG_TAG, service);
-    
+
     self = [super init];
     if (self) {
         _service = service;
@@ -165,9 +165,9 @@ static const int ddLogLevel = DDLogLevelWarning;
 }
 
 - (void)onPopDescriptorWithRequestId:(int64_t)requestId conversation:(nonnull id <TLConversation>)conversation descriptor:(nonnull TLDescriptor *)descriptor {
-    DDLogVerbose(@"%@ onPopDescriptorWithRequestId: %lld conversation: %@ objectDescriptor: %@", LOG_TAG, requestId, conversation, descriptor);
-    
-    if ([descriptor getType] != TLDescriptorTypeTransientObjectDescriptor) {
+    DDLogVerbose(@"%@ onPopDescriptorWithRequestId: %lld conversation: %@ descriptor: %@", LOG_TAG, requestId, conversation, descriptor);
+
+    if ([descriptor getType] != TLDescriptorTypeTransientObjectDescriptor || ![descriptor isKindOfClass:[TLTransientObjectDescriptor class]]) {
         return;
     }
     
@@ -193,7 +193,13 @@ static const int ddLogLevel = DDLogLevelWarning;
 - (void)onErrorWithRequestId:(int64_t)requestId errorCode:(TLBaseServiceErrorCode)errorCode errorParameter:(nullable NSString *)errorParameter {
     DDLogVerbose(@"%@ onErrorWithRequestId: %lld errorCode: %d errorParameter: %@", LOG_TAG, requestId, errorCode, errorParameter);
     
-    [self.service finishOperation:requestId];
+    int operationId = [self.service getOperation:requestId];
+    if (!operationId) {
+        return;
+    }
+    
+    [self.service onErrorWithOperationId:operationId errorCode:errorCode errorParameter:errorParameter];
+    [self.service onOperation];
 }
 
 @end
@@ -247,9 +253,8 @@ static const int ddLogLevel = DDLogLevelWarning;
 - (void)onTwinlifeReady {
     DDLogVerbose(@"%@ onTwinlifeReady", LOG_TAG);
     
-    self.isTwinlifeReady = YES;
-    
     [[self.twinmeContext getConversationService] addDelegate:self.conversationServiceDelegate];
+    [super onTwinlifeReady];
 }
 
 - (void)dispose {
@@ -335,7 +340,7 @@ static const int ddLogLevel = DDLogLevelWarning;
     // If the room has no private peer yet, we cannot make API requests on it.
     // Every step below requires a valid private peer.
     if (![self.room hasPrivatePeer]) {
-
+        [self hideProgressIndicator];
         return;
     }
 
@@ -375,7 +380,7 @@ static const int ddLogLevel = DDLogLevelWarning;
             self.state |= GET_ROOM_MEMBER_AVATAR;
             
             [[self.twinmeContext getImageService] getImageWithImageId:[self.currentTwincodeOutbound avatarId] kind:TLImageServiceKindThumbnail withBlock:^(TLBaseServiceErrorCode errorCode, UIImage *image) {
-                [self onGetRoomMemberAvatar:self.currentTwincodeOutbound avatar:image];
+                [self onGetRoomMemberAvatar:self.currentTwincodeOutbound avatar:image ? image : [TLTwinmeAttributes DEFAULT_AVATAR]];
             }];
             return;
         }
@@ -393,7 +398,7 @@ static const int ddLogLevel = DDLogLevelWarning;
     self.room = room;
     
     // Check if the image was modified.
-    if ((!self.avatarId && room.avatarId) || (self.avatarId && [self.avatarId isEqual:room.avatarId])) {
+    if ((!self.avatarId && room.avatarId) || (self.avatarId && ![self.avatarId isEqual:room.avatarId])) {
         self.avatarId = room.avatarId;
         self.avatar = [self getImageWithContact:room];
         self.state &= ~(GET_ROOM_THUMBNAIL_IMAGE | GET_ROOM_THUMBNAIL_IMAGE_DONE | GET_ROOM_IMAGE | GET_ROOM_IMAGE_DONE);
@@ -417,7 +422,7 @@ static const int ddLogLevel = DDLogLevelWarning;
     [self onOperation];
 }
 
-- (void)onGetRoomMembers:(TLRoomCommandResult *)roomCommandResult{
+- (void)onGetRoomMembers:(nonnull TLRoomCommandResult *)roomCommandResult {
     DDLogVerbose(@"%@ onGetRoomMembers: %@", LOG_TAG, roomCommandResult);
     
     self.state |= GET_ROOM_MEMBERS_DONE;
@@ -435,7 +440,7 @@ static const int ddLogLevel = DDLogLevelWarning;
     [self onOperation];
 }
 
-- (void)onGetRoomMember:(TLTwincodeOutbound *)twincodeOutbound {
+- (void)onGetRoomMember:(nullable TLTwincodeOutbound *)twincodeOutbound {
     DDLogVerbose(@"%@ onGetRoomMember: %@", LOG_TAG, twincodeOutbound);
     
     self.state |= GET_ROOM_MEMBER_DONE;
@@ -473,8 +478,8 @@ static const int ddLogLevel = DDLogLevelWarning;
     }
 }
 
-- (void)onGetRoomMemberAvatar:(TLTwincodeOutbound *)twincodeOutbound avatar:(UIImage *)avatar {
-    DDLogVerbose(@"%@ onGetRoomMember: %@ avatar: %@", LOG_TAG, twincodeOutbound, avatar);
+- (void)onGetRoomMemberAvatar:(nonnull TLTwincodeOutbound *)twincodeOutbound avatar:(nonnull UIImage *)avatar {
+    DDLogVerbose(@"%@ onGetRoomMemberAvatar: %@ avatar: %@", LOG_TAG, twincodeOutbound, avatar);
     
     self.state |= GET_ROOM_MEMBER_AVATAR_DONE;
     
@@ -510,6 +515,10 @@ static const int ddLogLevel = DDLogLevelWarning;
     if (errorCode == TLBaseServiceErrorCodeTwinlifeOffline) {
         self.restarted = YES;
         return;
+    }
+    if (operationId == GET_ROOM_MEMBERS) {
+        // Do not block the remaining steps when the member list cannot be retrieved.
+        self.state |= GET_ROOM_MEMBERS_DONE;
     }
     if (operationId == DELETE_ROOM) {
         if (errorCode == TLBaseServiceErrorCodeItemNotFound || errorCode == TLBaseServiceErrorCodeExpired) {

@@ -150,6 +150,14 @@ static const int ddLogLevel = DDLogLevelWarning;
     return result;
 }
 
+- (void)markCallFilteredByCallKit {
+
+    // CallKit refused the call or failed, we must be sure not to execute the CallKit again and terminate properly.
+    @synchronized (self) {
+        self.state |= CALL_FILTERED | START_CALL;
+    }
+}
+
 - (nullable NSUUID *)twincodeOutboundId {
     DDLogVerbose(@"%@ twincodeOutboundId", LOG_TAG);
 

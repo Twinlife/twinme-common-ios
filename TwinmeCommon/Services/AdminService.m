@@ -1,5 +1,5 @@
 /*
- *  Copyright (c) 2018-2024 twinlife SA.
+ *  Copyright (c) 2018-2026 twinlife SA.
  *  SPDX-License-Identifier: AGPL-3.0-only
  *
  *  Contributors:
@@ -30,7 +30,7 @@ static const int ddLogLevel = DDLogLevelWarning;
 
 #define UPDATE_SCORES_PREFERENCES @"TwinmeScores"
 #define LAST_USAGE_SCORE_DATE_PREFERENCE @"lastUsageScoreDate"
-#define MIN_UPDATE_SCORE_DELAY 24 * 3600 // 24 h in s
+#define MIN_UPDATE_SCORE_DELAY (24 * 3600) // 24 h in s
 
 static const int GET_JOINED_GROUP = 1 << 1;
 static const int GROUP_CONVERSATION_DELETED = 1 << 2;
@@ -39,17 +39,17 @@ static const int UPDATE_SCORES = 1 << 4;
 
 @interface GroupMemberOperation : NSObject
 
-@property (nonatomic) NSUUID *conversationId;
-@property (nonatomic) NSUUID *groupTwincodeId;
-@property (nonatomic) NSUUID *memberTwincodeId;
-@property (nonatomic) NSUUID *groupId;
+@property (nonatomic, nullable) NSUUID *conversationId;
+@property (nonatomic, nullable) NSUUID *groupTwincodeId;
+@property (nonatomic, nullable) NSUUID *memberTwincodeId;
+@property (nonatomic, nullable) NSUUID *groupId;
 @property (nonatomic) int operation;
 @property (nonatomic) int64_t requestId;
-@property (nonatomic) TLInvitationDescriptor *invitationDescriptor;
+@property (nonatomic, nullable) TLInvitationDescriptor *invitationDescriptor;
 
-- (nullable instancetype)initWithRequestId:(int64_t)requestId operation:(int)operation conversationId:(NSUUID *)conversationId invitation:(TLInvitationDescriptor *)invitation;
+- (nullable instancetype)initWithRequestId:(int64_t)requestId operation:(int)operation conversationId:(nonnull NSUUID *)conversationId invitation:(nullable TLInvitationDescriptor *)invitation;
 
-- (nullable instancetype)initWithRequestId:(int64_t)requestId operation:(int)operation conversationId:(NSUUID *)conversationId groupId:(NSUUID *)groupId;
+- (nullable instancetype)initWithRequestId:(int64_t)requestId operation:(int)operation conversationId:(nonnull NSUUID *)conversationId groupId:(nonnull NSUUID *)groupId;
 
 @end
 
@@ -58,7 +58,7 @@ static const int UPDATE_SCORES = 1 << 4;
 
 @implementation GroupMemberOperation
 
-- (nullable instancetype)initWithRequestId:(int64_t)requestId operation:(int)operation conversationId:(NSUUID *)conversationId invitation:(TLInvitationDescriptor *)invitation {
+- (nullable instancetype)initWithRequestId:(int64_t)requestId operation:(int)operation conversationId:(nonnull NSUUID *)conversationId invitation:(nullable TLInvitationDescriptor *)invitation {
     DDLogVerbose(@"%@ initWithRequestId: %lld operation: %d conversationId: %@ invitation: %@", LOG_TAG, requestId, operation, conversationId, invitation);
     
     self = [super init];
@@ -74,8 +74,7 @@ static const int UPDATE_SCORES = 1 << 4;
     return self;
 }
 
-- (nullable instancetype)initWithRequestId:(int64_t)requestId operation:(int)operation conversationId:(NSUUID *)conversationId groupId:(NSUUID *)groupId {
-    
+- (nullable instancetype)initWithRequestId:(int64_t)requestId operation:(int)operation conversationId:(nonnull NSUUID *)conversationId groupId:(nonnull NSUUID *)groupId {
     DDLogVerbose(@"%@ initWithRequestId: %lld operation: %d conversationId: %@ groupId: %@", LOG_TAG, requestId, operation, conversationId, groupId);
     
     self = [super init];
@@ -107,14 +106,13 @@ static const int UPDATE_SCORES = 1 << 4;
 @property (nonatomic) BOOL connected;
 
 @property (nonatomic) BOOL isTwinlifeReady;
-@property (nonatomic) int state;
 @property (nonatomic, readonly, nonnull) NSMutableDictionary *requestIds;
 @property (nonatomic, readonly, nonnull) NSMutableDictionary *pendingOperations;
 @property (nonatomic) BOOL restarted;
-@property (nonatomic) AdminServiceTwinmeContextDelegate *twinmeContextDelegate;
-@property (nonatomic) AdminServiceConversationServiceDelegate *conversationServiceDelegate;
+@property (nonatomic, readonly, nonnull) AdminServiceTwinmeContextDelegate *twinmeContextDelegate;
+@property (nonatomic, readonly, nonnull) AdminServiceConversationServiceDelegate *conversationServiceDelegate;
 @property (nonatomic) int64_t newUpdateDate;
-@property (nonatomic) TLJobId *updateScoreJob;
+@property (nonatomic, nullable) TLJobId *updateScoreJob;
 
 - (void)onTwinlifeReady;
 
@@ -124,17 +122,17 @@ static const int UPDATE_SCORES = 1 << 4;
 
 - (void)onConnectionStatusChange:(TLConnectionStatus)connectionStatus;
 
-- (void)onGetGroup:(int64_t)requestId group:(TLGroup *)group;
+- (void)onGetGroup:(int64_t)requestId errorCode:(TLBaseServiceErrorCode)errorCode group:(nullable TLGroup *)group;
 
-- (void)onDeleteGroup:(int64_t)requestId groupId:(NSUUID *)groupId;
+- (void)onDeleteGroup:(int64_t)requestId groupId:(nonnull NSUUID *)groupId;
 
-- (void)onDeleteGroupConversation:(NSUUID *)conversationId groupId:(NSUUID *)groupId;
+- (void)onDeleteGroupConversation:(nonnull NSUUID *)conversationId groupId:(nonnull NSUUID *)groupId;
 
-- (void)onJoinGroupResponse:(id<TLGroupConversation>)conversation invitation:(TLInvitationDescriptor *)invitation;
+- (void)onJoinGroupResponse:(nonnull id<TLGroupConversation>)conversation invitation:(nullable TLInvitationDescriptor *)invitation;
 
-- (void)onUpdateStatsWithRequestId:(int64_t)requestId contacts:(NSArray<TLContact *> *)contacts groups:(NSArray<TLGroup *> *)groups;
+- (void)onUpdateStatsWithRequestId:(int64_t)requestId contacts:(nonnull NSArray<TLContact *> *)contacts groups:(nonnull NSArray<TLGroup *> *)groups;
 
-- (void)onErrorWithOperationId:(int)operationId errorCode:(TLBaseServiceErrorCode)errorCode errorParameter:(NSString *)errorParameter;
+- (void)onErrorWithOperationId:(int)operationId errorCode:(TLBaseServiceErrorCode)errorCode errorParameter:(nullable NSString *)errorParameter;
 
 - (void)cleanupTemporaryDirectory;
 
@@ -146,9 +144,9 @@ static const int UPDATE_SCORES = 1 << 4;
 
 @interface AdminServiceTwinmeContextDelegate:NSObject <TLTwinmeContextDelegate>
 
-@property (weak) AdminService *service;
+@property (weak, nullable) AdminService *service;
 
-- (instancetype)initWithService:(AdminService *)service;
+- (nonnull instancetype)initWithService:(nonnull AdminService *)service;
 
 @end
 
@@ -161,7 +159,7 @@ static const int UPDATE_SCORES = 1 << 4;
 
 @implementation AdminServiceTwinmeContextDelegate
 
-- (instancetype)initWithService:(AdminService *)service {
+- (nonnull instancetype)initWithService:(nonnull AdminService *)service {
     DDLogVerbose(@"%@ initWithService: %@", LOG_TAG, service);
     
     self = [super init];
@@ -199,13 +197,13 @@ static const int UPDATE_SCORES = 1 << 4;
     [self.service onConnectionStatusChange:connectionStatus];
 }
 
-- (void)onDeleteGroupWithRequestId:(int64_t)requestId groupId:(NSUUID *)groupId {
-    DDLogVerbose(@"%@ onDeleteGroupWithRequestId: %lld group: %@", LOG_TAG, requestId, groupId);
-    
+- (void)onDeleteGroupWithRequestId:(int64_t)requestId groupId:(nonnull NSUUID *)groupId {
+    DDLogVerbose(@"%@ onDeleteGroupWithRequestId: %lld groupId: %@", LOG_TAG, requestId, groupId);
+
     [self.service onDeleteGroup:requestId groupId:groupId];
 }
 
-- (void)onUpdateStatsWithRequestId:(int64_t)requestId contacts:(NSArray<TLContact *> *)contacts groups:(NSArray<TLGroup *> *)groups {
+- (void)onUpdateStatsWithRequestId:(int64_t)requestId contacts:(nonnull NSArray<TLContact *> *)contacts groups:(nonnull NSArray<TLGroup *> *)groups {
     DDLogVerbose(@"%@ onUpdateStatsWithRequestId: %lld contacts: %@ groups: %@", LOG_TAG, requestId, contacts, groups);
     
     NSNumber *lRequestId = [NSNumber numberWithLongLong:requestId];
@@ -220,9 +218,9 @@ static const int UPDATE_SCORES = 1 << 4;
     [self.service onUpdateStatsWithRequestId:requestId contacts:contacts groups:groups];
 }
 
-- (void)onErrorWithRequestId:(int64_t)requestId errorCode:(TLBaseServiceErrorCode)errorCode errorParameter:(NSString *)errorParameter {
+- (void)onErrorWithRequestId:(int64_t)requestId errorCode:(TLBaseServiceErrorCode)errorCode errorParameter:(nullable NSString *)errorParameter {
     DDLogVerbose(@"%@ onErrorWithRequestId: %lld errorCode: %d errorParameter: %@", LOG_TAG, requestId, errorCode, errorParameter);
-    
+
     NSNumber *lRequestId = [NSNumber numberWithLongLong:requestId];
     NSNumber *operationId;
     @synchronized(self.service.requestIds) {
@@ -243,9 +241,9 @@ static const int UPDATE_SCORES = 1 << 4;
 
 @interface AdminServiceConversationServiceDelegate:NSObject <TLConversationServiceDelegate>
 
-@property (weak) AdminService *service;
+@property (weak, nullable) AdminService *service;
 
-- (instancetype)initWithService:(AdminService *)service;
+- (nonnull instancetype)initWithService:(nonnull AdminService *)service;
 
 @end
 
@@ -258,7 +256,7 @@ static const int UPDATE_SCORES = 1 << 4;
 
 @implementation AdminServiceConversationServiceDelegate
 
-- (instancetype)initWithService:(AdminService *)service {
+- (nonnull instancetype)initWithService:(nonnull AdminService *)service {
     DDLogVerbose(@"%@ initWithService: %@", LOG_TAG, service);
     
     self = [super init];
@@ -269,35 +267,35 @@ static const int UPDATE_SCORES = 1 << 4;
     return self;
 }
 
-- (void)onJoinGroupResponseWithRequestId:(int64_t)requestId group:(id<TLGroupConversation>)group invitation:(TLInvitationDescriptor *)invitation {
+- (void)onJoinGroupResponseWithRequestId:(int64_t)requestId group:(nonnull id<TLGroupConversation>)group invitation:(nullable TLInvitationDescriptor *)invitation {
     DDLogVerbose(@"%@ onJoinGroupResponseWithRequestId: %lld group: %@ invitation: %@", LOG_TAG, requestId, group, invitation);
-    
+
     [self.service onJoinGroupResponse:group invitation:invitation];
 }
 
-- (void)onDeleteGroupConversationWithRequestId:(int64_t)requestId conversationId:(NSUUID *)conversationId groupId:(NSUUID *)groupId {
+- (void)onDeleteGroupConversationWithRequestId:(int64_t)requestId conversationId:(nonnull NSUUID *)conversationId groupId:(nonnull NSUUID *)groupId {
     DDLogVerbose(@"%@ onDeleteGroupConversationWithRequestId: %lld conversationId: %@ groupId: %@", LOG_TAG, requestId, conversationId, groupId);
-    
+
     [self.service onDeleteGroupConversation:conversationId groupId:groupId];
 }
 
-- (void)onErrorWithRequestId:(int64_t)requestId errorCode:(TLBaseServiceErrorCode)errorCode errorParameter:(NSString *)errorParameter {
+- (void)onErrorWithRequestId:(int64_t)requestId errorCode:(TLBaseServiceErrorCode)errorCode errorParameter:(nullable NSString *)errorParameter {
     DDLogVerbose(@"%@ onErrorWithRequestId: %lld errorCode: %d errorParameter: %@", LOG_TAG, requestId, errorCode, errorParameter);
-    
+
     if (requestId == [TLBaseService DEFAULT_REQUEST_ID]) {
-        
-    } else {
-        NSNumber *lRequestId = [NSNumber numberWithLongLong:requestId];
-        NSNumber *operationId;
-        @synchronized (self.service.requestIds) {
-            operationId = self.service.requestIds[lRequestId];
-            if (operationId == nil) {
-                return;
-            }
-            [self.service.requestIds removeObjectForKey:lRequestId];
-        }
-        [self.service onErrorWithOperationId:operationId.intValue errorCode:errorCode errorParameter:errorParameter];
+        return;
     }
+
+    NSNumber *lRequestId = [NSNumber numberWithLongLong:requestId];
+    NSNumber *operationId;
+    @synchronized (self.service.requestIds) {
+        operationId = self.service.requestIds[lRequestId];
+        if (operationId == nil) {
+            return;
+        }
+        [self.service.requestIds removeObjectForKey:lRequestId];
+    }
+    [self.service onErrorWithOperationId:operationId.intValue errorCode:errorCode errorParameter:errorParameter];
 }
 
 @end
@@ -312,18 +310,17 @@ static const int UPDATE_SCORES = 1 << 4;
 @implementation AdminService
 
 - (nullable instancetype)initWithTwinmeContext:(nonnull TLTwinmeContext *)twinmeContext twinmeApplication:(nonnull TwinmeApplication *)twinmeApplication {
-    DDLogVerbose(@"%@ initWithTwinmeContext: %@", LOG_TAG, twinmeContext);
-    
+    DDLogVerbose(@"%@ initWithTwinmeContext: %@ twinmeApplication: %@", LOG_TAG, twinmeContext, twinmeApplication);
+
     self = [super init];
-    
+
     if (self) {
         _twinmeContext = twinmeContext;
         _twinmeApplication = twinmeApplication;
-        
+
         _connected = [_twinmeContext isConnected];
-        
+
         _isTwinlifeReady = NO;
-        _state = 0;
         _requestIds = [[NSMutableDictionary alloc] init];
         _pendingOperations = [[NSMutableDictionary alloc] init];
         _restarted = NO;
@@ -336,7 +333,14 @@ static const int UPDATE_SCORES = 1 << 4;
 
 - (void)dispose {
     DDLogVerbose(@"%@ dispose", LOG_TAG);
-    
+
+    if (self.updateScoreJob) {
+        [self.updateScoreJob cancel];
+        self.updateScoreJob = nil;
+    }
+    if (self.isTwinlifeReady) {
+        [[self.twinmeContext getConversationService] removeDelegate:self.conversationServiceDelegate];
+    }
     [self.twinmeContext removeDelegate:self.twinmeContextDelegate];
 }
 
@@ -384,8 +388,8 @@ static const int UPDATE_SCORES = 1 << 4;
     // Schedule the update score once per day.
     id object = [[NSUserDefaults standardUserDefaults] objectForKey:LAST_USAGE_SCORE_DATE_PREFERENCE];
     NSTimeInterval delay;
-    if (object) {
-        int64_t nextReportDate = [object longLongValue] + MIN_UPDATE_SCORE_DELAY * 1000;
+    if ([object isKindOfClass:[NSNumber class]]) {
+        int64_t nextReportDate = [(NSNumber *)object longLongValue] + MIN_UPDATE_SCORE_DELAY * 1000;
         delay = (nextReportDate - [[NSDate date] timeIntervalSince1970] * 1000) / 1000.0;
     } else {
         delay = MIN_UPDATE_SCORE_DELAY;
@@ -417,36 +421,37 @@ static const int UPDATE_SCORES = 1 << 4;
     self.connected = connectionStatus == TLConnectionStatusConnected;
 }
 
-- (void)onJoinGroupResponse:(id<TLGroupConversation>)conversation invitation:(TLInvitationDescriptor *)invitation {
+- (void)onJoinGroupResponse:(nonnull id<TLGroupConversation>)conversation invitation:(nullable TLInvitationDescriptor *)invitation {
     DDLogVerbose(@"%@ onJoinGroupResponse: %@ invitation: %@", LOG_TAG, conversation, invitation);
-    
+
     NSNumber *requestId = [NSNumber numberWithLongLong:[self newOperation:GET_JOINED_GROUP]];
-    GroupMemberOperation *operation = [[GroupMemberOperation alloc] initWithRequestId:requestId.intValue operation:GET_JOINED_GROUP conversationId:conversation.uuid invitation:invitation];
-    
+    GroupMemberOperation *operation = [[GroupMemberOperation alloc] initWithRequestId:requestId.longLongValue operation:GET_JOINED_GROUP conversationId:conversation.uuid invitation:invitation];
+
     @synchronized (self) {
         self.pendingOperations[requestId] = operation;
     }
     [self.twinmeContext getGroupWithGroupId:conversation.contactId withBlock:^(TLBaseServiceErrorCode errorCode, TLGroup *group) {
-        [self onGetGroup:requestId.intValue group:group];
+        [self onGetGroup:requestId.longLongValue errorCode:errorCode group:group];
     }];
 }
 
-- (void)onDeleteGroupConversation:(NSUUID*)conversationId groupId:(NSUUID*)groupId {
+- (void)onDeleteGroupConversation:(nonnull NSUUID *)conversationId groupId:(nonnull NSUUID *)groupId {
     DDLogVerbose(@"%@ onDeleteGroupConversation: %@ groupId: %@", LOG_TAG, conversationId, groupId);
-    
+
     // Get the group to proceed to the final group cleanup.
     NSNumber *requestId = [NSNumber numberWithLongLong:[self newOperation:GROUP_CONVERSATION_DELETED]];
-    GroupMemberOperation *operation = [[GroupMemberOperation alloc] initWithRequestId:requestId.intValue operation:GROUP_CONVERSATION_DELETED conversationId:conversationId groupId:groupId];
+    GroupMemberOperation *operation = [[GroupMemberOperation alloc] initWithRequestId:requestId.longLongValue operation:GROUP_CONVERSATION_DELETED conversationId:conversationId groupId:groupId];
 
     @synchronized (self) {
         self.pendingOperations[requestId] = operation;
     }
     [self.twinmeContext getGroupWithGroupId:groupId withBlock:^(TLBaseServiceErrorCode errorCode, TLGroup *group) {
-        [self onGetGroup:requestId.intValue group:group];
+        [self onGetGroup:requestId.longLongValue errorCode:errorCode group:group];
     }];
 }
 
-- (void)onGetGroup:(int64_t)requestId group:(TLGroup*)group {
+- (void)onGetGroup:(int64_t)requestId errorCode:(TLBaseServiceErrorCode)errorCode group:(nullable TLGroup *)group {
+    DDLogVerbose(@"%@ onGetGroup: %lld errorCode: %d group: %@", LOG_TAG, requestId, errorCode, group);
 
     NSNumber *lRequestId = [NSNumber numberWithLongLong:requestId];
     GroupMemberOperation *operation;
@@ -473,7 +478,7 @@ static const int UPDATE_SCORES = 1 << 4;
                 @synchronized (self) {
                     self.pendingOperations[lRequestId] = operation;
                 }
-                [self.twinmeContext deleteGroupWithRequestId:lRequestId.intValue group:group];
+                [self.twinmeContext deleteGroupWithRequestId:lRequestId.longLongValue group:group];
             }
             break;
             
@@ -482,7 +487,7 @@ static const int UPDATE_SCORES = 1 << 4;
     }
 }
 
-- (void)onDeleteGroup:(int64_t)requestId groupId:(NSUUID*)groupId {
+- (void)onDeleteGroup:(int64_t)requestId groupId:(nonnull NSUUID *)groupId {
     DDLogVerbose(@"%@ onDeleteGroup: %lld groupId: %@", LOG_TAG, requestId, groupId);
     
     NSNumber *lRequestId = [NSNumber numberWithLongLong:requestId];
@@ -500,7 +505,7 @@ static const int UPDATE_SCORES = 1 << 4;
     [self.twinmeContext updateStatsWithRequestId:requestId updateScore:YES];
 }
 
-- (void)onUpdateStatsWithRequestId:(int64_t)requestId contacts:(NSArray<TLContact *>*)contacts groups:(NSArray<TLGroup *> *)groups {
+- (void)onUpdateStatsWithRequestId:(int64_t)requestId contacts:(nonnull NSArray<TLContact *> *)contacts groups:(nonnull NSArray<TLGroup *> *)groups {
     DDLogVerbose(@"%@ onUpdateStatsWithRequestId: %lld contacts: %@ groups: %@", LOG_TAG, requestId, contacts, groups);
     
     [[NSUserDefaults standardUserDefaults] setObject:[[NSNumber alloc] initWithLongLong:self.newUpdateDate] forKey:LAST_USAGE_SCORE_DATE_PREFERENCE];
@@ -511,16 +516,14 @@ static const int UPDATE_SCORES = 1 << 4;
     self.updateScoreJob = [jobService scheduleWithJob:self delay:delay priority:TLJobPriorityReport];
 }
 
-- (void)onErrorWithOperationId:(int)operationId errorCode:(TLBaseServiceErrorCode)errorCode errorParameter:(NSString *)errorParameter {
+- (void)onErrorWithOperationId:(int)operationId errorCode:(TLBaseServiceErrorCode)errorCode errorParameter:(nullable NSString *)errorParameter {
     DDLogVerbose(@"%@ onErrorWithOperationId: %d errorCode: %d errorParameter: %@", LOG_TAG, operationId, errorCode, errorParameter);
-    
+
     // Wait for reconnection
     if (errorCode == TLBaseServiceErrorCodeTwinlifeOffline) {
         self.restarted = YES;
         return;
     }
-    
-    //    [self.twinmeContext sendProblemReportWithTag:LOG_TAG operationId:operationId errorCode:errorCode errorParameter:errorParameter];
 }
 
 - (void)cleanupTemporaryDirectory {

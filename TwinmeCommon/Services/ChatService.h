@@ -1,5 +1,5 @@
 /*
- *  Copyright (c) 2019-2025 twinlife SA.
+ *  Copyright (c) 2019-2026 twinlife SA.
  *  SPDX-License-Identifier: AGPL-3.0-only
  *
  *  Contributors:
@@ -18,8 +18,8 @@
 
 @interface GroupMemberQuery : NSObject
 
-@property (weak, nullable) TLGroup *group;
-@property (weak, nullable) NSUUID *memberTwincodeOutboundId;
+@property (nonatomic, nonnull) TLGroup *group;
+@property (nonatomic, nonnull) NSUUID *memberTwincodeOutboundId;
 
 - (nonnull instancetype)initWithGroup:(nonnull TLGroup *)group memberTwincodeOutboundId:(nonnull NSUUID *)memberTwincodeOutboundId;
 
@@ -71,7 +71,7 @@
 
 - (void)getConversationsWithCallsMode:(TLDisplayCallsMode)callsMode;
 
-- (void)getGroupMembers:(nonnull TLGroup *)group members:(nonnull NSArray *)members;
+- (void)getGroupMembers:(nonnull TLGroup *)group members:(nonnull NSArray<NSUUID *> *)members;
 
 - (void)resetConversation:(nonnull id<TLOriginator>)originator;
 

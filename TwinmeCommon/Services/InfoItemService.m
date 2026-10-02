@@ -37,25 +37,18 @@ static const int UPDATE_DESCRIPTOR = 1 << 0;
 
 @interface InfoItemService ()
 
-@property NSUUID *conversationId;
-@property (nonatomic) id<TLOriginator> contact;
-@property (nonatomic) NSUUID *twincodeOutboundId;
-@property (nonatomic) NSUUID *peerTwincodeOutboundId;
-@property (nonatomic) NSUUID *twincodeInboundId;
-@property (nonatomic) BOOL isGroup;
-@property (nonatomic) TLGroup *group;
+@property (nonatomic, nullable) NSUUID *conversationId;
+@property (nonatomic, nullable) id<TLOriginator> contact;
 
-@property (nonatomic) InfoItemServiceConversationServiceDelegate *infoItemServiceDelegate;
+@property (nonatomic, readonly, nonnull) InfoItemServiceConversationServiceDelegate *infoItemServiceDelegate;
 
 - (void)onOperation;
 
-- (void)onUpdateContact:(TLContact *)contact;
+- (void)onUpdateContact:(nonnull TLContact *)contact;
 
-- (void)onUpdateDescriptor:(TLDescriptor *)descriptor;
+- (void)onUpdateDescriptor:(nonnull TLDescriptor *)descriptor;
 
-- (void)onErrorWithErrorCode:(TLBaseServiceErrorCode)errorCode errorParameter:(NSString *)errorParameter;
-
-- (void)onErrorWithOperationId:(int)operationId errorCode:(TLBaseServiceErrorCode)errorCode errorParameter:(NSString *)errorParameter;
+- (void)onErrorWithErrorCode:(TLBaseServiceErrorCode)errorCode errorParameter:(nullable NSString *)errorParameter;
 
 @end
 
@@ -85,13 +78,13 @@ static const int UPDATE_DESCRIPTOR = 1 << 0;
     return self;
 }
 
-- (void)onUpdateContactWithRequestId:(int64_t)requestId contact:(TLContact *)contact {
+- (void)onUpdateContactWithRequestId:(int64_t)requestId contact:(nonnull TLContact *)contact {
     DDLogVerbose(@"%@ onUpdateContactWithRequestId: %lld contact: %@", LOG_TAG, requestId, contact);
-    
+
     [(InfoItemService *)self.service onUpdateContact:contact];
 }
 
-- (void)onErrorWithRequestId:(int64_t)requestId errorCode:(TLBaseServiceErrorCode)errorCode errorParameter:(NSString *)errorParameter {
+- (void)onErrorWithRequestId:(int64_t)requestId errorCode:(TLBaseServiceErrorCode)errorCode errorParameter:(nullable NSString *)errorParameter {
     DDLogVerbose(@"%@ onErrorWithRequestId: %lld errorCode: %d errorParameter: %@", LOG_TAG, requestId, errorCode, errorParameter);
 
     // If a storage error is raised, report it.
@@ -120,9 +113,9 @@ static const int UPDATE_DESCRIPTOR = 1 << 0;
 
 @interface InfoItemServiceConversationServiceDelegate:NSObject <TLConversationServiceDelegate>
 
-@property (weak) InfoItemService *service;
+@property (weak, nullable) InfoItemService *service;
 
-- (instancetype)initWithService:(InfoItemService *)service;
+- (nonnull instancetype)initWithService:(nonnull InfoItemService *)service;
 
 @end
 
@@ -135,9 +128,9 @@ static const int UPDATE_DESCRIPTOR = 1 << 0;
 
 @implementation InfoItemServiceConversationServiceDelegate
 
-- (instancetype)initWithService:(InfoItemService *)service {
+- (nonnull instancetype)initWithService:(nonnull InfoItemService *)service {
     DDLogVerbose(@"%@ initWithService: %@", LOG_TAG, service);
-    
+
     self = [super init];
     
     if (self) {
@@ -146,7 +139,7 @@ static const int UPDATE_DESCRIPTOR = 1 << 0;
     return self;
 }
 
-- (void)onUpdateDescriptorWithRequestId:(int64_t)requestId conversation:(id<TLConversation>)conversation descriptor:(TLDescriptor *)descriptor updateType:(TLConversationServiceUpdateType)updateType {
+- (void)onUpdateDescriptorWithRequestId:(int64_t)requestId conversation:(nonnull id<TLConversation>)conversation descriptor:(nonnull TLDescriptor *)descriptor updateType:(TLConversationServiceUpdateType)updateType {
     DDLogVerbose(@"%@ onUpdateDescriptorWithRequestId: %lld conversation: %@ descriptor: %@ updateType: %u", LOG_TAG, requestId, conversation, descriptor, updateType);
     
     if (updateType == TLConversationServiceUpdateTypeContent) {
@@ -156,9 +149,9 @@ static const int UPDATE_DESCRIPTOR = 1 << 0;
     [self.service onUpdateDescriptor:descriptor];
 }
 
-- (void)onErrorWithRequestId:(int64_t)requestId errorCode:(TLBaseServiceErrorCode)errorCode errorParameter:(NSString *)errorParameter {
+- (void)onErrorWithRequestId:(int64_t)requestId errorCode:(TLBaseServiceErrorCode)errorCode errorParameter:(nullable NSString *)errorParameter {
     DDLogVerbose(@"%@ onErrorWithRequestId: %lld errorCode: %d errorParameter: %@", LOG_TAG, requestId, errorCode, errorParameter);
-    
+
     if (requestId == [TLBaseService DEFAULT_REQUEST_ID]) {
         if (errorCode == TLBaseServiceErrorCodeFeatureNotSupportedByPeer) {
             NSUUID *conversationId = [[NSUUID alloc] initWithUUIDString:errorParameter];
@@ -192,7 +185,7 @@ static const int UPDATE_DESCRIPTOR = 1 << 0;
 
 @implementation InfoItemService
 
-- (instancetype)initWithTwinmeContext:(TLTwinmeContext *)twinmeContext delegate:(id<InfoItemServiceDelegate>)delegate {
+- (nonnull instancetype)initWithTwinmeContext:(nonnull TLTwinmeContext *)twinmeContext delegate:(nonnull id<InfoItemServiceDelegate>)delegate {
     DDLogVerbose(@"%@ initWithTwinmeContext: %@ delegate: %@", LOG_TAG, twinmeContext, delegate);
     
     self = [super initWithTwinmeContext:twinmeContext tag:LOG_TAG delegate:delegate];
@@ -207,28 +200,13 @@ static const int UPDATE_DESCRIPTOR = 1 << 0;
 
 #pragma mark - Public methods
 
-- (void)initWithContact:(id<TLOriginator>)contact {
+- (void)initWithContact:(nonnull id<TLOriginator>)contact {
     DDLogVerbose(@"%@ initWithContact: %@", LOG_TAG, contact);
-    
+
     TL_ASSERT_NOT_NULL(self.twinmeContext, contact, [ServicesAssertPoint PARAMETER], nil);
 
     self.state = 0;
     self.contact = contact;
-    self.twincodeOutboundId = contact.twincodeOutboundId;
-    self.twincodeInboundId = contact.twincodeInboundId;
-    if (![contact isGroup]) {
-        TLContact *c = (TLContact *)contact;
-        if ([c hasPrivatePeer]) {
-            self.peerTwincodeOutboundId = c.peerTwincodeOutboundId;
-        } else {
-            self.peerTwincodeOutboundId = nil;
-        }
-        self.isGroup = [c isTwinroom];
-    } else {
-        self.group = (TLGroup *)contact;
-        self.peerTwincodeOutboundId = self.group.groupTwincodeOutboundId;
-        self.isGroup = YES;
-    }
 
     [self startOperation];
 }
@@ -270,18 +248,17 @@ static const int UPDATE_DESCRIPTOR = 1 << 0;
     [super onTwinlifeReady];
 }
 
-- (void)onUpdateContact:(TLContact *)contact {
+- (void)onUpdateContact:(nonnull TLContact *)contact {
     DDLogVerbose(@"%@ onUpdateContact: %@", LOG_TAG, contact);
-    
+
     if (![self.contact.uuid isEqual:contact.uuid] || ![contact hasPrivatePeer]) {
         return;
     }
-    
+
     self.contact = contact;
-    self.peerTwincodeOutboundId = contact.peerTwincodeOutboundId;
 }
 
-- (void)onUpdateDescriptor:(TLDescriptor *)descriptor {
+- (void)onUpdateDescriptor:(nonnull TLDescriptor *)descriptor {
     DDLogVerbose(@"%@ onUpdateDescriptor: %@", LOG_TAG, descriptor);
     
     dispatch_async(dispatch_get_main_queue(), ^{
@@ -289,20 +266,11 @@ static const int UPDATE_DESCRIPTOR = 1 << 0;
     });
 }
 
-- (void)onErrorWithErrorCode:(TLBaseServiceErrorCode)errorCode errorParameter:(NSString *)errorParameter {
+- (void)onErrorWithErrorCode:(TLBaseServiceErrorCode)errorCode errorParameter:(nullable NSString *)errorParameter {
     DDLogVerbose(@"%@ onErrorWithErrorCode: %u errorParameter: %@", LOG_TAG, errorCode, errorParameter);
-    
+
     if (errorCode == TLBaseServiceErrorCodeNoStorageSpace) {
         [super onErrorWithOperationId:0 errorCode:errorCode errorParameter:errorParameter];
-        return;
-    }
-}
-
-- (void)onErrorWithOperationId:(int)operationId errorCode:(TLBaseServiceErrorCode)errorCode errorParameter:(NSString *)errorParameter {
-    DDLogVerbose(@"%@ onErrorWithOperationId: %d errorCode: %u errorParameter: %@", LOG_TAG, operationId, errorCode, errorParameter);
-
-    if (errorCode == TLBaseServiceErrorCodeNoStorageSpace) {
-        [super onErrorWithOperationId:operationId errorCode:errorCode errorParameter:errorParameter];
         return;
     }
 }

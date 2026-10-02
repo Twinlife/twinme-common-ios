@@ -9,7 +9,7 @@
 #import "AbstractTwinmeService.h"
 
 //
-// Protocol: ProxyServiceeDelegate
+// Protocol: ProxyServiceDelegate
 //
 
 @class TLSNIProxyDescriptor;
@@ -26,7 +26,9 @@
 
 - (void)onErrorLimitReached;
 
-@optional - (void)onGetProxyUri:(nullable TLTwincodeURI *)twincodeURI proxyescriptor:(nonnull TLSNIProxyDescriptor *)proxyDescriptor;
+@optional
+
+- (void)onGetProxyUri:(nullable TLTwincodeURI *)twincodeURI proxyDescriptor:(nonnull TLSNIProxyDescriptor *)proxyDescriptor;
 
 @end
 

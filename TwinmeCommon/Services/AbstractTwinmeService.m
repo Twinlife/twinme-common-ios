@@ -88,7 +88,7 @@ TL_CREATE_ASSERT_POINT(CONTACT_CHANGED, 4004)
 }
 
 - (void)onTwinlifeResume {
-    DDLogVerbose(@"%@ onTwinlifeSuspend", LOG_TAG);
+    DDLogVerbose(@"%@ onTwinlifeResume", LOG_TAG);
     
     self.service.isTwinlifeReady = YES;
     [self.service onOperation];
@@ -128,7 +128,7 @@ TL_CREATE_ASSERT_POINT(CONTACT_CHANGED, 4004)
 @implementation AbstractTwinmeService
 
 - (instancetype)initWithTwinmeContext:(TLTwinmeContext *)twinmeContext tag:(nonnull NSString *)tag delegate:(id<AbstractTwinmeDelegate>)delegate {
-    DDLogVerbose(@"%@ initWithTwinmeContext: %@ tag: %@ delegate: %@", LOG_TAG, tag, twinmeContext, delegate);
+    DDLogVerbose(@"%@ initWithTwinmeContext: %@ tag: %@ delegate: %@", LOG_TAG, twinmeContext, tag, delegate);
     
     TWINLIFE_CHECK_MAIN_THREAD("Service must be called from main UI thread!");
     self = [super init];
@@ -293,7 +293,7 @@ TL_CREATE_ASSERT_POINT(CONTACT_CHANGED, 4004)
 }
 
 - (void)getImageWithImageId:(nonnull TLImageId *)imageId withBlock:(nonnull void (^)(UIImage *_Nonnull image))block {
-    DDLogVerbose(@"%@ getIdentityImageWithImageId: %@", LOG_TAG, imageId);
+    DDLogVerbose(@"%@ getImageWithImageId: %@", LOG_TAG, imageId);
     
     [self getImageWithImageId:imageId defaultImage:[TLTwinmeAttributes DEFAULT_AVATAR] withBlock:block];
 }
@@ -350,10 +350,9 @@ TL_CREATE_ASSERT_POINT(CONTACT_CHANGED, 4004)
     if (!originator.avatarId) {
         return [TLTwinmeAttributes DEFAULT_AVATAR];
     }
-    TLImageService *imageService = [self.twinmeContext getImageService];
-
     // Look in the image cache and load from database: we are running from twinlife executor and could
-    // block while reading the database.    TLImageService *imageService = [self.twinmeContext getImageService];
+    // block while reading the database.
+    TLImageService *imageService = [self.twinmeContext getImageService];
     UIImage *image = [imageService getCachedImageWithImageId:originator.avatarId kind:TLImageServiceKindThumbnail];
     if (image != nil) {
         return image;

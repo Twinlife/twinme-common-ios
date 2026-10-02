@@ -28,7 +28,7 @@ static const int ddLogLevel = DDLogLevelVerbose;
 static const int ddLogLevel = DDLogLevelWarning;
 #endif
 
-@class BackupServiceDelegate;
+@class BackupServiceListener;
 
 //
 // Interface: BackupService
@@ -39,9 +39,9 @@ static const int ddLogLevel = DDLogLevelWarning;
 @property (nonatomic, nullable) TLBackupService *backupService;
 @property (nonatomic, nonnull, readonly) MnemonicCodeUtils *mnemonicCodeUtils;
 
-@property (nonatomic, nonnull, readonly) BackupServiceDelegate *backupServiceDelegate;
+@property (nonatomic, nonnull, readonly) BackupServiceListener *backupServiceDelegate;
 
-@property (nonatomic, nonnull) NSArray<NSUUID *> *supportedSchemaIds;
+@property (nonatomic, nonnull, readonly) NSArray<NSUUID *> *supportedSchemaIds;
 
 @property (nonatomic) TLBackupState backupState;
 @property (nonatomic) TLRestoreState restoreState;
@@ -66,7 +66,7 @@ static const int ddLogLevel = DDLogLevelWarning;
 
 - (void)onRestoreErrorWithBackupErrorCode:(TLBackupServiceErrorCode)backupErrorCode baseErrorCode:(TLBaseServiceErrorCode)baseErrorCode;
 
-- (void)onGetAllBackupsWithErrorCode:(TLBaseServiceErrorCode)errorCode backups:(NSArray<TLBackupInfo *> *)backups;
+- (void)onGetAllBackupsWithErrorCode:(TLBaseServiceErrorCode)errorCode backups:(nonnull NSArray<TLBackupInfo *> *)backups;
 
 - (void)onDeleteBackupsWithErrorCode:(TLBaseServiceErrorCode)errorCode;
 
@@ -88,9 +88,15 @@ static const int ddLogLevel = DDLogLevelWarning;
 //
 // Implementation: RestoreReport
 //
+
+#undef LOG_TAG
+#define LOG_TAG @"RestoreReport"
+
 @implementation RestoreReport
 
 - (nonnull instancetype)initWithRestoreContent:(nonnull TLRestoreContent *)restoreContent {
+    DDLogVerbose(@"%@ initWithRestoreContent: %@", LOG_TAG, restoreContent);
+
     self = [super init];
     
     if (self) {
@@ -103,7 +109,9 @@ static const int ddLogLevel = DDLogLevelWarning;
     return self;
 }
 
-- (nonnull instancetype)initWithVerifyReport:(TLVerifyReport *)verifyReport {
+- (nonnull instancetype)initWithVerifyReport:(nonnull TLVerifyReport *)verifyReport {
+    DDLogVerbose(@"%@ initWithVerifyReport: %@", LOG_TAG, verifyReport);
+
     self = [super init];
     
     if (self) {
@@ -118,6 +126,8 @@ static const int ddLogLevel = DDLogLevelWarning;
 
 
 - (BOOL)isRestoreUpToDate {
+    DDLogVerbose(@"%@ isRestoreUpToDate", LOG_TAG);
+
     return self.contacts.isStatsUpToDate && self.profiles.isStatsUpToDate && self.clickToCall.isStatsUpToDate && self.groups.isStatsUpToDate;
 }
 
@@ -156,13 +166,13 @@ static const int ddLogLevel = DDLogLevelWarning;
 }
 
 - (void)onConnect {
-    DDLogVerbose(@"%@ onNetworkConnect", LOG_TAG);
+    DDLogVerbose(@"%@ onConnect", LOG_TAG);
     
     [self.service onConnectionStatusChange:TLConnectionStatusConnected];
 }
 
 - (void)onDisconnect {
-    DDLogVerbose(@"%@ onNetworkDisconnect", LOG_TAG);
+    DDLogVerbose(@"%@ onDisconnect", LOG_TAG);
     
     [self.service onConnectionStatusChange:TLConnectionStatusNoService];
 }
@@ -182,28 +192,29 @@ static const int ddLogLevel = DDLogLevelWarning;
 @end
 
 //
-// Interface: BackupServiceDelegate
+// Interface: BackupServiceListener
 //
 
-@interface  BackupServiceDelegate : NSObject<TLBackupServiceDelegate>
+@interface BackupServiceListener : NSObject<TLBackupServiceDelegate>
 
-@property (nonatomic, nonnull, readonly) BackupService *service;
+@property (nonatomic, weak, nullable) BackupService *service;
 
 - (nonnull instancetype)initWithService:(nonnull BackupService *)service;
 
 @end
 
-
 //
-// Implementation: BackupServiceDelegate
+// Implementation: BackupServiceListener
 //
 
 #undef LOG_TAG
-#define LOG_TAG @"BackupServiceDelegate"
+#define LOG_TAG @"BackupServiceListener"
 
-@implementation BackupServiceDelegate
+@implementation BackupServiceListener
 
 - (nonnull instancetype)initWithService:(nonnull BackupService *)service {
+    DDLogVerbose(@"%@ initWithService: %@", LOG_TAG, service);
+
     self = [super init];
     
     if (self) {
@@ -244,7 +255,7 @@ static const int ddLogLevel = DDLogLevelWarning;
 }
 
 - (void)onBackupErrorWithBackupErrorCode:(TLBackupServiceErrorCode)backupErrorCode baseErrorCode:(TLBaseServiceErrorCode)baseErrorCode {
-    DDLogVerbose(@"%@ onBackupErrorWithBackupErrorCode: %d baseErrorCpde: %d", LOG_TAG, backupErrorCode, baseErrorCode);
+    DDLogVerbose(@"%@ onBackupErrorWithBackupErrorCode: %d baseErrorCode: %d", LOG_TAG, backupErrorCode, baseErrorCode);
 
     [self.service onBackupErrorWithBackupErrorCode:backupErrorCode baseErrorCode:baseErrorCode];
 }
@@ -255,8 +266,8 @@ static const int ddLogLevel = DDLogLevelWarning;
     [self.service onRestoreErrorWithBackupErrorCode:backupErrorCode baseErrorCode:baseErrorCode];
 }
 
-- (void)onGetAllBackupsWithErrorCode:(TLBaseServiceErrorCode)errorCode backups:(NSArray<TLBackupInfo *> *)backups {
-    DDLogVerbose(@"%@ onGetAllBackupsWithErrorCode: %d backups: %lu", LOG_TAG, errorCode, backups.count);
+- (void)onGetAllBackupsWithErrorCode:(TLBaseServiceErrorCode)errorCode backups:(nonnull NSArray<TLBackupInfo *> *)backups {
+    DDLogVerbose(@"%@ onGetAllBackupsWithErrorCode: %d backups: %lu", LOG_TAG, errorCode, (unsigned long)backups.count);
 
     [self.service onGetAllBackupsWithErrorCode:errorCode backups:backups];
 }
@@ -291,7 +302,7 @@ static const int ddLogLevel = DDLogLevelWarning;
     self = [super initWithTwinmeContext:twinmeContext tag:LOG_TAG delegate:delegate];
     
     if (self) {
-        _backupServiceDelegate = [[BackupServiceDelegate alloc] initWithService:self];
+        _backupServiceDelegate = [[BackupServiceListener alloc] initWithService:self];
         _mnemonicCodeUtils = [[MnemonicCodeUtils alloc] init];
         _supportedSchemaIds = @[
             TLSpaceSettings.SCHEMA_ID,
@@ -340,7 +351,7 @@ static const int ddLogLevel = DDLogLevelWarning;
 }
 
 - (void)startBackupWithPassword:(nullable NSData *)password {
-    DDLogVerbose(@"%@ startBackupWithPassword: %@", LOG_TAG, password);
+    DDLogVerbose(@"%@ startBackupWithPassword", LOG_TAG);
     
     if (!password && !self.passwordWords) {
         //TODO BPK handle error
@@ -348,17 +359,16 @@ static const int ddLogLevel = DDLogLevelWarning;
         return;
     }
     
-    if (password) {
-        self.passwordWords = [self.mnemonicCodeUtils toMnemonicWithEntropy:password];
-    }
-    
     dispatch_async([self.twinmeContext.twinlife twinlifeQueue], ^{
+        if (password) {
+            self.passwordWords = [self.mnemonicCodeUtils toMnemonicWithEntropy:password];
+        }
         [self.backupService backupWithPassword:[self.mnemonicCodeUtils toEntropyWithWords:self.passwordWords] supportedSchemaIds:self.supportedSchemaIds];
     });
 }
 
 - (void)startRestoreWithPassword:(nonnull NSData *)password backupPath:(nonnull NSString *)backupPath inPlace:(BOOL)inPlace {
-    DDLogVerbose(@"%@ startRestoreWithPassword: %@ backupPath: %@ inPlace: %@", LOG_TAG, password, backupPath, inPlace ? @"YES":@"NO");
+    DDLogVerbose(@"%@ startRestoreWithPassword backupPath: %@ inPlace: %@", LOG_TAG, backupPath, inPlace ? @"YES":@"NO");
    
     dispatch_async([self.twinmeContext.twinlife twinlifeQueue], ^{
         [self.backupService restoreWithPassword:password backupPath:backupPath supportedSchemaIds:self.supportedSchemaIds inPlace:[NSNumber numberWithBool:inPlace] twinlifeContext:self.twinmeContext];
@@ -366,7 +376,7 @@ static const int ddLogLevel = DDLogLevelWarning;
 }
 
 - (void)startRestoreWithPassword:(nonnull NSData *)password backupPath:(nonnull NSString *)backupPath {
-    DDLogVerbose(@"%@ startRestoreWithPassword: %@ backupPath: %@", LOG_TAG, password, backupPath);
+    DDLogVerbose(@"%@ startRestoreWithPassword backupPath: %@", LOG_TAG, backupPath);
    
     dispatch_async([self.twinmeContext.twinlife twinlifeQueue], ^{
         [self.backupService restoreWithPassword:password backupPath:backupPath supportedSchemaIds:self.supportedSchemaIds inPlace:nil twinlifeContext:self.twinmeContext];
@@ -374,7 +384,7 @@ static const int ddLogLevel = DDLogLevelWarning;
 }
 
 - (void)startVerifyWithPassword:(nonnull NSData *)password backupPath:(nonnull NSString *)backupPath {
-    DDLogVerbose(@"%@ startVerifyWithPassword: %@ backupPath: %@", LOG_TAG, password, backupPath);
+    DDLogVerbose(@"%@ startVerifyWithPassword backupPath: %@", LOG_TAG, backupPath);
    
     dispatch_async([self.twinmeContext.twinlife twinlifeQueue], ^{
         [self.backupService verifyWithPassword:password backupPath:backupPath supportedSchemaIds:self.supportedSchemaIds];
@@ -430,6 +440,8 @@ static const int ddLogLevel = DDLogLevelWarning;
 // TLBackupService delegate callbacks
 
 - (void)onBackupStateChangeWithBackupId:(nonnull NSUUID *)backupId state:(TLBackupState)state {
+    DDLogVerbose(@"%@ onBackupStateChangeWithBackupId: %@ state: %u", LOG_TAG, backupId, state);
+
     self.backupState = state;
     
     if ([(id)self.delegate respondsToSelector:@selector(onBackupStateChangeWithBackupId:state:)]) {
@@ -441,15 +453,20 @@ static const int ddLogLevel = DDLogLevelWarning;
 
 
 - (void)onBackupErrorWithBackupErrorCode:(TLBackupServiceErrorCode)backupErrorCode baseErrorCode:(TLBaseServiceErrorCode)baseErrorCode {
+    DDLogVerbose(@"%@ onBackupErrorWithBackupErrorCode: %d baseErrorCode: %d", LOG_TAG, backupErrorCode, baseErrorCode);
+
     self.errorCode = backupErrorCode;
     
     if ([(id)self.delegate respondsToSelector:@selector(onBackupErrorWithBackupErrorCode:baseErrorCode:)]) {
         dispatch_async(dispatch_get_main_queue(), ^{
             [(id<BackupServiceDelegate>)self.delegate onBackupErrorWithBackupErrorCode:backupErrorCode baseErrorCode:baseErrorCode];
         });
-    }}
+    }
+}
 
 - (void)onRestoreStateChangeWithState:(TLRestoreState)state restoreContent:(nullable TLRestoreContent *)restoreContent {
+    DDLogVerbose(@"%@ onRestoreStateChangeWithState: %u restoreContent: %@", LOG_TAG, state, restoreContent);
+
     self.restoreState = state;
     
     RestoreReport *restoreReport;
@@ -466,6 +483,8 @@ static const int ddLogLevel = DDLogLevelWarning;
 }
 
 - (void)onTerminateBackupWithBackupId:(nonnull NSUUID *)backupId backupFilePath:(nullable NSString *)backupFilePath stats:(nonnull NSDictionary<NSUUID *, NSNumber *> *)stats done:(BOOL)done {
+    DDLogVerbose(@"%@ onTerminateBackupWithBackupId: %@ backupFilePath: %@ stats: %@ done: %@", LOG_TAG, backupId, backupFilePath, stats, done ? @"YES" : @"NO");
+
     self.backupId = backupId;
     self.backupFilePath = backupFilePath;
     self.backupState = TLBackupStateTerminated;
@@ -480,6 +499,8 @@ static const int ddLogLevel = DDLogLevelWarning;
 }
 
 - (void)onTerminateRestoreWithTerminateReason:(TLBackupServiceTerminateReason)terminateReason {
+    DDLogVerbose(@"%@ onTerminateRestoreWithTerminateReason: %d", LOG_TAG, terminateReason);
+
     self.restoreState = TLRestoreStateTerminated;
     self.terminateReason = terminateReason;
     
@@ -492,6 +513,8 @@ static const int ddLogLevel = DDLogLevelWarning;
 }
 
 - (void)onRestoreErrorWithBackupErrorCode:(TLBackupServiceErrorCode)backupErrorCode baseErrorCode:(TLBaseServiceErrorCode)baseErrorCode {
+    DDLogVerbose(@"%@ onRestoreErrorWithBackupErrorCode: %d baseErrorCode: %d", LOG_TAG, backupErrorCode, baseErrorCode);
+
     self.errorCode = backupErrorCode;
     
     if ([(id)self.delegate respondsToSelector:@selector(onRestoreErrorWithBackupErrorCode:baseErrorCode:)]) {
@@ -502,6 +525,8 @@ static const int ddLogLevel = DDLogLevelWarning;
 }
 
 - (void)onBackupHeaderInfoWithHeaderInfo:(nonnull TLBackupHeaderInfo *)headerInfo lastBackupId:(nullable NSUUID *)lastBackupId lastBackupTimestamp:(int64_t)lastBackupTimestamp {
+    DDLogVerbose(@"%@ onBackupHeaderInfoWithHeaderInfo: %@ lastBackupId: %@ lastBackupTimestamp: %lld", LOG_TAG, headerInfo, lastBackupId, lastBackupTimestamp);
+
     self.backupHeaderInfo = headerInfo;
     
     if ([(id)self.delegate respondsToSelector:@selector(onBackupHeaderInfoWithHeaderInfo:lastBackupId:lastBackupTimestamp:)]) {
@@ -511,7 +536,9 @@ static const int ddLogLevel = DDLogLevelWarning;
     }
 }
 
-- (void)onGetAllBackupsWithErrorCode:(TLBaseServiceErrorCode)errorCode backups:(NSArray<TLBackupInfo *> *)backups {
+- (void)onGetAllBackupsWithErrorCode:(TLBaseServiceErrorCode)errorCode backups:(nonnull NSArray<TLBackupInfo *> *)backups {
+    DDLogVerbose(@"%@ onGetAllBackupsWithErrorCode: %d backups: %@", LOG_TAG, errorCode, backups);
+
     if ([(id)self.delegate respondsToSelector:@selector(onGetAllBackupsWithErrorCode:backups:)]) {
         dispatch_async(dispatch_get_main_queue(), ^{
             [(id<BackupServiceDelegate>)self.delegate onGetAllBackupsWithErrorCode:errorCode backups:backups];
@@ -520,6 +547,8 @@ static const int ddLogLevel = DDLogLevelWarning;
 }
 
 - (void)onDeleteBackupsWithErrorCode:(TLBaseServiceErrorCode)errorCode {
+    DDLogVerbose(@"%@ onDeleteBackupsWithErrorCode: %d", LOG_TAG, errorCode);
+
     if ([(id)self.delegate respondsToSelector:@selector(onDeleteBackupsWithErrorCode:)]) {
         dispatch_async(dispatch_get_main_queue(), ^{
             [(id<BackupServiceDelegate>)self.delegate onDeleteBackupsWithErrorCode:errorCode];
@@ -528,7 +557,8 @@ static const int ddLogLevel = DDLogLevelWarning;
 }
 
 - (void)onTerminateVerifyWithReport:(nonnull TLVerifyReport *)report {
-    
+    DDLogVerbose(@"%@ onTerminateVerifyWithReport: %@", LOG_TAG, report);
+
     RestoreReport *restoreReport = [[RestoreReport alloc] initWithVerifyReport:report];
     
     if ([(id)self.delegate respondsToSelector:@selector(onTerminateVerifyWithReport:)]) {

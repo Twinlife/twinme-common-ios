@@ -1,5 +1,5 @@
 /*
- *  Copyright (c) 2020-2024 twinlife SA.
+ *  Copyright (c) 2020-2026 twinlife SA.
  *  SPDX-License-Identifier: AGPL-3.0-only
  *
  *  Contributors:
@@ -48,21 +48,21 @@ static const int UPDATE_SPACE_DONE = 1 << 5;
 @property (nonatomic, nullable) TLExportedImageId *avatarId;
 @property (nonatomic, nullable) UIImage *avatar;
 @property (nonatomic) int work;
-@property (nonatomic) BOOL createSpace;
+@property (nonatomic, readonly) BOOL createSpace;
 
 - (void)onOperation;
 
 - (void)onTwinlifeReady;
 
-- (void)onGetSpace:(TLSpace*)space;
+- (void)onGetSpace:(nonnull TLSpace *)space;
 
-- (void)onCreateSpace:(TLSpace*)space;
+- (void)onCreateSpace:(nonnull TLSpace *)space;
 
-- (void)onUpdateSpace:(TLSpace *)space;
+- (void)onUpdateSpace:(nonnull TLSpace *)space;
 
-- (void)onDeleteSpace:(NSUUID *)spaceId;
+- (void)onDeleteSpace:(nonnull NSUUID *)spaceId;
 
-- (void)onErrorWithOperationId:(int)operationId errorCode:(TLBaseServiceErrorCode)errorCode errorParameter:(NSString *)errorParameter;
+- (void)onErrorWithOperationId:(int)operationId errorCode:(TLBaseServiceErrorCode)errorCode errorParameter:(nullable NSString *)errorParameter;
 
 @end
 
@@ -72,7 +72,7 @@ static const int UPDATE_SPACE_DONE = 1 << 5;
 
 @interface ShowSpaceServiceTwinmeContextDelegate : AbstractTwinmeContextDelegate
 
-- (instancetype)initWithService:(ShowSpaceService *)service;
+- (nonnull instancetype)initWithService:(nonnull ShowSpaceService *)service;
 
 @end
 
@@ -85,39 +85,44 @@ static const int UPDATE_SPACE_DONE = 1 << 5;
 
 @implementation ShowSpaceServiceTwinmeContextDelegate
 
-- (instancetype)initWithService:(ShowSpaceService *)service {
+- (nonnull instancetype)initWithService:(nonnull ShowSpaceService *)service {
     DDLogVerbose(@"%@ initWithService: %@", LOG_TAG, service);
-    
+
     self = [super initWithService:service];
     return self;
 }
 
-- (void)onCreateProfileWithRequestId:(int64_t)requestId profile:(TLProfile *)profile {
-    DDLogVerbose(@"%@ onCreateProfileWithRequestId: %lld space: %@", LOG_TAG, requestId, profile);
-    
-    [(ShowSpaceService *)self.service onUpdateSpace:profile.space];
+- (void)onCreateProfileWithRequestId:(int64_t)requestId profile:(nonnull TLProfile *)profile {
+    DDLogVerbose(@"%@ onCreateProfileWithRequestId: %lld profile: %@", LOG_TAG, requestId, profile);
+
+    TLSpace *space = profile.space;
+    if (!space) {
+        return;
+    }
+    [(ShowSpaceService *)self.service onUpdateSpace:space];
 }
 
-- (void)onCreateSpaceWithRequestId:(int64_t)requestId space:(TLSpace *)space {
+- (void)onCreateSpaceWithRequestId:(int64_t)requestId space:(nonnull TLSpace *)space {
     DDLogVerbose(@"%@ onCreateSpaceWithRequestId: %lld space: %@", LOG_TAG, requestId, space);
     
     [(ShowSpaceService *)self.service onCreateSpace:space];
 }
 
-- (void)onUpdateSpaceWithRequestId:(int64_t)requestId space:(TLSpace *)space {
+- (void)onUpdateSpaceWithRequestId:(int64_t)requestId space:(nonnull TLSpace *)space {
     DDLogVerbose(@"%@ onUpdateSpaceWithRequestId: %lld space: %@", LOG_TAG, requestId, space);
     
     [(ShowSpaceService *)self.service onUpdateSpace:space];
 }
 
-- (void)onDeleteSpaceWithRequestId:(int64_t)requestId spaceId:(NSUUID *)spaceId {
+- (void)onDeleteSpaceWithRequestId:(int64_t)requestId spaceId:(nonnull NSUUID *)spaceId {
     DDLogVerbose(@"%@ onDeleteSpaceWithRequestId: %lld spaceId: %@", LOG_TAG, requestId, spaceId);
     
     [(ShowSpaceService *)self.service onDeleteSpace:spaceId];
 }
 
-- (void)onErrorWithRequestId:(int64_t)requestId errorCode:(TLBaseServiceErrorCode)errorcode errorParameter:(NSString *)errorParameter {
-    
+- (void)onErrorWithRequestId:(int64_t)requestId errorCode:(TLBaseServiceErrorCode)errorcode errorParameter:(nullable NSString *)errorParameter {
+    DDLogVerbose(@"%@ onErrorWithRequestId: %lld errorCode: %d errorParameter: %@", LOG_TAG, requestId, errorcode, errorParameter);
+
     int operationId = [self.service getOperation:requestId];
     if (!operationId) {
         return;
@@ -144,7 +149,7 @@ static const int UPDATE_SPACE_DONE = 1 << 5;
     self = [super initWithTwinmeContext:twinmeContext tag:LOG_TAG delegate:delegate];
     
     if (self) {
-        self.createSpace = createSpace;
+        _createSpace = createSpace;
         self.twinmeContextDelegate = [[ShowSpaceServiceTwinmeContextDelegate alloc] initWithService:self];
         [self.twinmeContext addDelegate:self.twinmeContextDelegate];
     }
@@ -152,7 +157,8 @@ static const int UPDATE_SPACE_DONE = 1 << 5;
 }
 
 - (void)initWithSpace:(nonnull TLSpace *)space {
-    
+    DDLogVerbose(@"%@ initWithSpace: %@", LOG_TAG, space);
+
     self.space = space;
     self.spaceId = space.uuid;
 }
@@ -191,7 +197,7 @@ static const int UPDATE_SPACE_DONE = 1 << 5;
 
 #pragma mark - Private methods
 
-- (void)onGetSpace:(TLSpace *)space {
+- (void)onGetSpace:(nonnull TLSpace *)space {
     DDLogVerbose(@"%@ onGetSpace space: %@", LOG_TAG, space);
     
     self.state |= GET_SPACE_DONE;
@@ -202,7 +208,7 @@ static const int UPDATE_SPACE_DONE = 1 << 5;
     [self onOperation];
 }
 
-- (void)onCreateSpace:(TLSpace *)space {
+- (void)onCreateSpace:(nonnull TLSpace *)space {
     DDLogVerbose(@"%@ onCreateSpace space: %@", LOG_TAG, space);
         
     if (self.delegate && self.createSpace) {
@@ -212,7 +218,7 @@ static const int UPDATE_SPACE_DONE = 1 << 5;
     }
 }
 
-- (void)onUpdateSpace:(TLSpace *)space {
+- (void)onUpdateSpace:(nonnull TLSpace *)space {
     DDLogVerbose(@"%@ onUpdateSpace space: %@", LOG_TAG, space);
     
     if (![space.uuid isEqual:self.spaceId]) {
@@ -227,7 +233,7 @@ static const int UPDATE_SPACE_DONE = 1 << 5;
     [self onOperation];
 }
 
-- (void)onDeleteSpace:(NSUUID *)spaceId {
+- (void)onDeleteSpace:(nonnull NSUUID *)spaceId {
     DDLogVerbose(@"%@ onDeleteSpace spaceId: %@", LOG_TAG, spaceId);
     
     if (![spaceId isEqual:self.spaceId]) {
@@ -275,17 +281,25 @@ static const int UPDATE_SPACE_DONE = 1 << 5;
         return;
     }
     
-    // We must get the group object.
+    // We must get the space object.
     if ((self.work & GET_SPACE) != 0) {
         if ((self.state & GET_SPACE) == 0) {
             self.state |= GET_SPACE;
             
-            if (self.space) {
+            if (self.spaceId) {
                 [self.twinmeContext getSpaceWithSpaceId:self.spaceId withBlock:^(TLBaseServiceErrorCode errorCode, TLSpace *space) {
+                    if (errorCode != TLBaseServiceErrorCodeSuccess || !space) {
+                        [self onErrorWithOperationId:GET_SPACE errorCode:errorCode errorParameter:nil];
+                        return;
+                    }
                     [self onGetSpace:space];
                 }];
             } else {
                 [self.twinmeContext getCurrentSpaceWithBlock:^(TLBaseServiceErrorCode errorCode, TLSpace *space) {
+                    if (errorCode != TLBaseServiceErrorCodeSuccess || !space) {
+                        [self onErrorWithOperationId:GET_SPACE errorCode:errorCode errorParameter:nil];
+                        return;
+                    }
                     [self onGetSpace:space];
                 }];
             }
@@ -303,8 +317,13 @@ static const int UPDATE_SPACE_DONE = 1 << 5;
 
                 TLImageService *imageService = [self.twinmeContext getImageService];
                 [imageService getImageWithImageId:self.avatarId kind:TLImageServiceKindLarge withBlock:^(TLBaseServiceErrorCode status, UIImage *image) {
-                        [self onUpdateSpaceAvatar:image];
-                    }];
+                    if (status != TLBaseServiceErrorCodeSuccess || !image) {
+                        self.state |= GET_SPACE_IMAGE_DONE;
+                        [self onOperation];
+                        return;
+                    }
+                    [self onUpdateSpaceAvatar:image];
+                }];
                 return;
             }
         }
@@ -342,12 +361,14 @@ static const int UPDATE_SPACE_DONE = 1 << 5;
     [super onTwinlifeReady];
 }
 
-- (void)onErrorWithOperationId:(int)operationId errorCode:(TLBaseServiceErrorCode)errorCode errorParameter:(NSString *)errorParameter {
+- (void)onErrorWithOperationId:(int)operationId errorCode:(TLBaseServiceErrorCode)errorCode errorParameter:(nullable NSString *)errorParameter {
     DDLogVerbose(@"%@ onErrorWithOperationId: %d errorCode: %d errorParameter: %@", LOG_TAG, operationId, errorCode, errorParameter);
 
     if (errorCode == TLBaseServiceErrorCodeItemNotFound || errorCode == TLBaseServiceErrorCodeExpired) {
         switch (operationId) {
             case GET_SPACE:
+                self.state |= GET_SPACE_DONE;
+                [self hideProgressIndicator];
                 [self runOnGetSpaceNotFound];
                 return;
                 

@@ -1,5 +1,5 @@
 /*
- *  Copyright (c) 2023-2024 twinlife SA.
+ *  Copyright (c) 2023-2026 twinlife SA.
  *  SPDX-License-Identifier: AGPL-3.0-only
  *
  *  Contributors:
@@ -50,7 +50,7 @@ static const int SUBSCRIBE_FEATURE_DONE = 1 << 5;
 
 @property (nonatomic) int work;
 
-@property (nonatomic) InvitationSubscriptionServiceAccountServiceDelegate *accountServiceDelegate;
+@property (nonatomic, readonly, nonnull) InvitationSubscriptionServiceAccountServiceDelegate *accountServiceDelegate;
 
 - (void)onOperation;
 
@@ -66,7 +66,7 @@ static const int SUBSCRIBE_FEATURE_DONE = 1 << 5;
 
 @interface InvitationSubscriptionServiceTwinmeContextDelegate : AbstractTwinmeContextDelegate
 
-- (instancetype)initWithService:(InvitationSubscriptionService *)service;
+- (nonnull instancetype)initWithService:(nonnull InvitationSubscriptionService *)service;
 
 @end
 
@@ -79,9 +79,9 @@ static const int SUBSCRIBE_FEATURE_DONE = 1 << 5;
 
 @implementation InvitationSubscriptionServiceTwinmeContextDelegate
 
-- (instancetype)initWithService:(InvitationSubscriptionService *)service {
+- (nonnull instancetype)initWithService:(nonnull InvitationSubscriptionService *)service {
     DDLogVerbose(@"%@ initWithService: %@", LOG_TAG, service);
-    
+
     self = [super initWithService:service];
     return self;
 }
@@ -94,9 +94,9 @@ static const int SUBSCRIBE_FEATURE_DONE = 1 << 5;
 
 @interface InvitationSubscriptionServiceAccountServiceDelegate : NSObject <TLAccountServiceDelegate>
 
-@property (weak) InvitationSubscriptionService *service;
+@property (weak, nullable) InvitationSubscriptionService *service;
 
-- (instancetype)initWithService:(InvitationSubscriptionService *)service;
+- (nonnull instancetype)initWithService:(nonnull InvitationSubscriptionService *)service;
 
 @end
 
@@ -109,9 +109,9 @@ static const int SUBSCRIBE_FEATURE_DONE = 1 << 5;
 
 @implementation InvitationSubscriptionServiceAccountServiceDelegate
 
-- (instancetype)initWithService:(InvitationSubscriptionService *)service {
+- (nonnull instancetype)initWithService:(nonnull InvitationSubscriptionService *)service {
     DDLogVerbose(@"%@ initWithService: %@", LOG_TAG, service);
-    
+
     self = [super init];
     
     if (self) {
@@ -128,7 +128,7 @@ static const int SUBSCRIBE_FEATURE_DONE = 1 << 5;
         return;
     }
     
-    [self.service onSubscribeUpdate:errorCode done:operationId == SUBSCRIBE_FEATURE_DONE];
+    [self.service onSubscribeUpdate:errorCode done:(operationId == SUBSCRIBE_FEATURE ? SUBSCRIBE_FEATURE_DONE : 0)];
 }
 
 @end
@@ -179,6 +179,8 @@ static const int SUBSCRIBE_FEATURE_DONE = 1 << 5;
             self.state &= ~SUBSCRIBE_FEATURE;
         }
     }
+
+    [super onTwinlifeOnline];
 }
 
 - (void)dispose {
@@ -189,12 +191,12 @@ static const int SUBSCRIBE_FEATURE_DONE = 1 << 5;
 }
 
 - (void)getTwincodeOutboundWithTwincodeOutboundId:(nonnull NSUUID *)twincodeOutboundId {
-    DDLogVerbose(@"%@ setUrl: %@", LOG_TAG, twincodeOutboundId);
+    DDLogVerbose(@"%@ getTwincodeOutboundWithTwincodeOutboundId: %@", LOG_TAG, twincodeOutboundId);
     
     self.twincodeOutboundId = twincodeOutboundId;
-    self.state &= ~(GET_TWINCODE | GET_TWINCODE_DONE | GET_TWINCODE_IMAGE | GET_TWINCODE_DONE);
+    self.state &= ~(GET_TWINCODE | GET_TWINCODE_DONE | GET_TWINCODE_IMAGE | GET_TWINCODE_IMAGE_DONE);
     [self showProgressIndicator];
-    [self startOperation]; // Wait for reconnection
+    [self startOperation];
 }
 
 - (void)subscribeFeature:(nonnull NSString*)twincodeId activationCode:(nonnull NSString *)activationCode profileTwincodeOutboundId:(nonnull NSString *)profileTwincodeOutboundId {
@@ -213,7 +215,7 @@ static const int SUBSCRIBE_FEATURE_DONE = 1 << 5;
 #pragma mark - Private methods
 
 - (void)onSubscribeUpdate:(TLBaseServiceErrorCode)errorCode done:(int)done {
-    DDLogVerbose(@"%@ onSubscribeUpdate: %d operationMask: %d", LOG_TAG, errorCode, done);
+    DDLogVerbose(@"%@ onSubscribeUpdate: %d done: %d", LOG_TAG, errorCode, done);
     
     // When we are offline or failed to send the request, we must retry.
     if (errorCode == TLBaseServiceErrorCodeTwinlifeOffline) {
@@ -233,7 +235,7 @@ static const int SUBSCRIBE_FEATURE_DONE = 1 << 5;
     [self onOperation];
 }
 
-- (void)onGetTwincode:(TLTwincodeOutbound *)twincodeOutbound errorCode:(TLBaseServiceErrorCode)errorCode {
+- (void)onGetTwincode:(nullable TLTwincodeOutbound *)twincodeOutbound errorCode:(TLBaseServiceErrorCode)errorCode {
     DDLogVerbose(@"%@ onGetTwincode: %@ errorCode: %d", LOG_TAG, twincodeOutbound, errorCode);
 
     self.state |= GET_TWINCODE_DONE;
@@ -275,7 +277,7 @@ static const int SUBSCRIBE_FEATURE_DONE = 1 << 5;
     }
     
     //
-    // Step 3: get the twincode avatar image.
+    // Step 2: get the twincode avatar image.
     //
     if (self.twincodeAvatarId) {
         if ((self.state & GET_TWINCODE_IMAGE) == 0) {

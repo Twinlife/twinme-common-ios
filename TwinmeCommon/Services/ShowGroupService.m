@@ -64,14 +64,14 @@ static const int UPDATE_PERMISSIONS_DONE = 1 << 17;
 @property (nonatomic, nullable) NSMutableArray<TLGroupMember *> *groupMembers;
 @property (nonatomic, nullable) id<TLGroupConversation> groupConversation;
 @property (nonatomic) int work;
-@property (nonatomic, readonly) ShowGroupServiceConversationServiceDelegate *conversationServiceDelegate;
+@property (nonatomic, readonly, nonnull) ShowGroupServiceConversationServiceDelegate *conversationServiceDelegate;
 @property (nonatomic) int64_t memberPermissions;
 
 - (void)onOperation;
 
 - (void)onTwinlifeReady;
 
-- (void)onJoinGroup:(id<TLGroupConversation>)group;
+- (void)onJoinGroup:(nullable id<TLGroupConversation>)group;
 
 - (void)onLeaveGroup:(nonnull id<TLGroupConversation>)group memberTwincodeId:(nonnull NSUUID *)memberTwincodeId;
 
@@ -124,7 +124,8 @@ static const int UPDATE_PERMISSIONS_DONE = 1 << 17;
 }
 
 - (void)onErrorWithRequestId:(int64_t)requestId errorCode:(TLBaseServiceErrorCode)errorcode errorParameter:(nullable NSString *)errorParameter {
-    
+    DDLogVerbose(@"%@ onErrorWithRequestId: %lld errorCode: %d errorParameter: %@", LOG_TAG, requestId, errorcode, errorParameter);
+
     int operationId = [self.service getOperation:requestId];
     if (!operationId) {
         return;
@@ -142,9 +143,9 @@ static const int UPDATE_PERMISSIONS_DONE = 1 << 17;
 
 @interface ShowGroupServiceConversationServiceDelegate:NSObject <TLConversationServiceDelegate>
 
-@property (weak) ShowGroupService *service;
+@property (weak, nullable) ShowGroupService *service;
 
-- (instancetype)initWithService:(nonnull ShowGroupService *)service;
+- (nonnull instancetype)initWithService:(nonnull ShowGroupService *)service;
 
 @end
 
@@ -168,20 +169,20 @@ static const int UPDATE_PERMISSIONS_DONE = 1 << 17;
     return self;
 }
 
-- (void)onJoinGroupWithRequestId:(int64_t)requestId group:(id <TLGroupConversation>)group invitation:(TLInvitationDescriptor *)invitation {
+- (void)onJoinGroupWithRequestId:(int64_t)requestId group:(nonnull id <TLGroupConversation>)group invitation:(nullable TLInvitationDescriptor *)invitation {
     DDLogVerbose(@"%@ onJoinGroupWithRequestId: %lld group: %@ invitation: %@", LOG_TAG, requestId, group, invitation);
     
     // The GroupService does not make joinGroup() calls but wants to be informed about new members.
     [(ShowGroupService *)self.service onJoinGroup:group];
 }
 
-- (void)onJoinGroupRequestWithRequestId:(int64_t)requestId group:(id <TLGroupConversation>)group invitation:(TLInvitationDescriptor *)invitation memberId:(NSUUID *)memberId {
+- (void)onJoinGroupRequestWithRequestId:(int64_t)requestId group:(nonnull id <TLGroupConversation>)group invitation:(nullable TLInvitationDescriptor *)invitation memberId:(nonnull NSUUID *)memberId {
     DDLogVerbose(@"%@ onJoinGroupRequestWithRequestId: %lld group: %@ invitation: %@ memberId: %@", LOG_TAG, requestId, group, invitation, memberId);
     
     [(ShowGroupService *)self.service onJoinGroup:group];
 }
 
-- (void)onJoinGroupResponseWithRequestId:(int64_t)requestId group:(id <TLGroupConversation>)group invitation:(TLInvitationDescriptor *)invitation {
+- (void)onJoinGroupResponseWithRequestId:(int64_t)requestId group:(nonnull id <TLGroupConversation>)group invitation:(nullable TLInvitationDescriptor *)invitation {
     DDLogVerbose(@"%@ onJoinGroupResponseWithRequestId: %lld group: %@ invitation: %@", LOG_TAG, requestId, group, invitation);
     
     [(ShowGroupService *)self.service onJoinGroup:group];
@@ -232,7 +233,8 @@ static const int UPDATE_PERMISSIONS_DONE = 1 << 17;
 }
 
 - (void)initWithGroup:(nonnull TLGroup *)group {
-    
+    DDLogVerbose(@"%@ initWithGroup: %@", LOG_TAG, group);
+
     self.group = group;
     self.groupId = group.uuid;
 }
@@ -312,7 +314,7 @@ static const int UPDATE_PERMISSIONS_DONE = 1 << 17;
 
 #pragma mark - Private methods
 
-- (void)onGetGroup:(TLGroup *)group {
+- (void)onGetGroup:(nonnull TLGroup *)group {
     DDLogVerbose(@"%@ onGetGroup group: %@", LOG_TAG, group);
     
     self.state |= GET_GROUP_DONE;
@@ -342,7 +344,7 @@ static const int UPDATE_PERMISSIONS_DONE = 1 << 17;
     [self onOperation];
 }
 
-- (void)onUpdateGroup:(TLGroup *)group {
+- (void)onUpdateGroup:(nonnull TLGroup *)group {
     DDLogVerbose(@"%@ onUpdateGroup group: %@", LOG_TAG, group);
     
     if (![group.uuid isEqual:self.groupId]) {
@@ -360,7 +362,7 @@ static const int UPDATE_PERMISSIONS_DONE = 1 << 17;
     [self onOperation];
 }
 
-- (void)onDeleteGroup:(NSUUID *)groupId {
+- (void)onDeleteGroup:(nonnull NSUUID *)groupId {
     DDLogVerbose(@"%@ onDeleteGroup: %@", LOG_TAG, groupId);
     
     if ([groupId isEqual:self.groupId]) {
@@ -371,7 +373,7 @@ static const int UPDATE_PERMISSIONS_DONE = 1 << 17;
     [self onOperation];
 }
 
-- (void)onLeaveGroup:(id<TLGroupConversation>)group memberTwincodeId:(NSUUID*)memberTwincodeId {
+- (void)onLeaveGroup:(nonnull id<TLGroupConversation>)group memberTwincodeId:(nonnull NSUUID *)memberTwincodeId {
     DDLogVerbose(@"%@ onLeaveGroup group: %@ memberTwincodeId: %@", LOG_TAG, group, memberTwincodeId);
     
     if (!self.group || ![self.group.uuid isEqual:group.contactId]) {
@@ -384,7 +386,7 @@ static const int UPDATE_PERMISSIONS_DONE = 1 << 17;
     }
 }
 
-- (void)onJoinGroup:(id<TLGroupConversation>)group {
+- (void)onJoinGroup:(nullable id<TLGroupConversation>)group {
     DDLogVerbose(@"%@ onJoinGroup: %@", LOG_TAG, group);
     
     // If this is our group, refresh the information about the group and its members.
@@ -395,12 +397,14 @@ static const int UPDATE_PERMISSIONS_DONE = 1 << 17;
     }
 }
 
-- (void)onGetTwincode:(TLTwincodeOutbound *)twincodeOutbound errorCode:(TLBaseServiceErrorCode)errorCode {
+- (void)onGetTwincode:(nullable TLTwincodeOutbound *)twincodeOutbound errorCode:(TLBaseServiceErrorCode)errorCode {
     DDLogVerbose(@"%@ onGetTwincode: %@ errorCode: %d", LOG_TAG, twincodeOutbound, errorCode);
     
     if (errorCode != TLBaseServiceErrorCodeSuccess || twincodeOutbound == nil) {
-        
+        // The twincode is optional for the next steps: mark it done so that the flow can continue.
+        self.state |= GET_TWINCODE_DONE;
         [self onErrorWithOperationId:GET_TWINCODE errorCode:errorCode errorParameter:self.twincodeOutboundId.UUIDString];
+        [self onOperation];
         return;
     }
 
@@ -468,7 +472,12 @@ static const int UPDATE_PERMISSIONS_DONE = 1 << 17;
         if ((self.state & LIST_GROUP_MEMBER) == 0) {
             self.state |= LIST_GROUP_MEMBER;
 
-            self.groupConversation = (id<TLGroupConversation>)[[self.twinmeContext getConversationService] getConversationWithSubject:self.group];
+            id<TLConversation> conversation = [[self.twinmeContext getConversationService] getConversationWithSubject:self.group];
+            if ([conversation conformsToProtocol:@protocol(TLGroupConversation)]) {
+                self.groupConversation = (id<TLGroupConversation>)conversation;
+            } else {
+                self.groupConversation = nil;
+            }
             if (!self.groupConversation) {
                 [self onErrorWithOperationId:LIST_GROUP_MEMBER errorCode:TLBaseServiceErrorCodeItemNotFound errorParameter:nil];
                 return;
@@ -541,7 +550,7 @@ static const int UPDATE_PERMISSIONS_DONE = 1 << 17;
         }
     }
     
-    // We must get the group object.
+    // We must update the group member permissions.
     if ((self.work & UPDATE_PERMISSIONS) != 0) {
         if ((self.state & UPDATE_PERMISSIONS) == 0) {
             self.state |= UPDATE_PERMISSIONS;
@@ -578,7 +587,7 @@ static const int UPDATE_PERMISSIONS_DONE = 1 << 17;
         
         return;
     }
-    if (errorCode == TLBaseServiceErrorCodeItemNotFound || errorCode == TLBaseServiceErrorCodeExpired || errorCode == TLBaseServiceErrorCodeTimeoutError || TLBaseServiceErrorCodeNotAuthorizedOperation) {
+    if (errorCode == TLBaseServiceErrorCodeItemNotFound || errorCode == TLBaseServiceErrorCodeExpired || errorCode == TLBaseServiceErrorCodeTimeoutError || errorCode == TLBaseServiceErrorCodeNotAuthorizedOperation) {
         switch (operationId) {
             case GET_GROUP:
                 self.state |= GET_GROUP_DONE;

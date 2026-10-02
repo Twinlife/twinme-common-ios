@@ -1,5 +1,5 @@
 /*
- *  Copyright (c) 2019-2025 twinlife SA.
+ *  Copyright (c) 2019-2026 twinlife SA.
  *  SPDX-License-Identifier: AGPL-3.0-only
  *
  *  Contributors:
@@ -38,7 +38,6 @@ static const int GET_GROUPS = 1 << 4;
 static const int GET_GROUPS_DONE = 1 << 5;
 static const int GET_CONVERSATIONS = 1 << 6;
 static const int GET_CONVERSATIONS_DONE = 1 << 7;
-static const int RESET_CONVERSATION = 1 << 8;
 static const int GET_GROUP_MEMBER = 1 << 9;
 static const int GET_GROUP_MEMBER_DONE = 1 << 10;
 static const int FIND_CONVERSATIONS = 1 << 11;
@@ -83,7 +82,7 @@ static const int FIND_CONVERSATIONS_DONE = 1 << 12;
 
 - (void)onDeleteContact:(nonnull NSUUID *)contactId;
 
-- (void)onGetGroupMember:(nonnull TLGroupMember *)member;
+- (void)onGetGroupMember:(nullable TLGroupMember *)member;
 
 - (void)onCreateGroup:(nonnull TLGroup *)group conversation:(nonnull id<TLGroupConversation>)conversation;
 
@@ -101,17 +100,17 @@ static const int FIND_CONVERSATIONS_DONE = 1 << 12;
 
 - (void)onJoinGroup:(nonnull id <TLGroupConversation>)group memberId:(nullable NSUUID *)memberId;
 
-- (void)onLeaveGroup:(nonnull id <TLGroupConversation>)group memberId:(NSUUID *)memberId;
+- (void)onLeaveGroup:(nonnull id <TLGroupConversation>)group memberId:(nonnull NSUUID *)memberId;
 
 - (void)onResetConversation:(nonnull id <TLConversation>)conversation clearMode:(TLConversationServiceClearMode)clearMode;
 
-- (void)onPushDescriptor:(TLDescriptor *)descriptor conversation:(nonnull id <TLConversation>)conversation;
+- (void)onPushDescriptor:(nonnull TLDescriptor *)descriptor conversation:(nonnull id <TLConversation>)conversation;
 
-- (void)onPopDescriptor:(TLDescriptor *)descriptor conversation:(nonnull id <TLConversation>)conversation;
+- (void)onPopDescriptor:(nonnull TLDescriptor *)descriptor conversation:(nonnull id <TLConversation>)conversation;
 
-- (void)onUpdateDescriptor:(TLDescriptor *)descriptor conversation:(nonnull id <TLConversation>)conversation;
+- (void)onUpdateDescriptor:(nonnull TLDescriptor *)descriptor conversation:(nonnull id <TLConversation>)conversation;
 
-- (void)onDeleteDescriptors:(NSSet<TLDescriptorId *> *)descriptors conversation:(nonnull id <TLConversation>)conversation;
+- (void)onDeleteDescriptors:(nonnull NSSet<TLDescriptorId *> *)descriptors conversation:(nonnull id <TLConversation>)conversation;
 
 - (void)onErrorWithOperationId:(int)operationId errorCode:(TLBaseServiceErrorCode)errorCode errorParameter:(nullable NSString *)errorParameter;
 
@@ -126,7 +125,7 @@ static const int FIND_CONVERSATIONS_DONE = 1 << 12;
 
 @implementation GroupMemberQuery
 
-- (instancetype)initWithGroup:(TLGroup *)group memberTwincodeOutboundId:(NSUUID *)memberTwincodeOutboundId {
+- (nonnull instancetype)initWithGroup:(nonnull TLGroup *)group memberTwincodeOutboundId:(nonnull NSUUID *)memberTwincodeOutboundId {
     DDLogVerbose(@"%@ initWithGroup: %@ memberTwincodeOutboundId:%@", LOG_TAG, group, memberTwincodeOutboundId);
     
     self = [super init];
@@ -166,7 +165,7 @@ static const int FIND_CONVERSATIONS_DONE = 1 << 12;
     return self;
 }
 
-- (void)onSetCurrentSpaceWithRequestId:(int64_t)requestId space:(TLSpace *)space {
+- (void)onSetCurrentSpaceWithRequestId:(int64_t)requestId space:(nonnull TLSpace *)space {
     DDLogVerbose(@"%@ onSetCurrentSpaceWithRequestId: %lld space: %@", LOG_TAG, requestId, space);
     
     [(ChatService *)self.service onSetCurrentSpace:space];
@@ -197,36 +196,36 @@ static const int FIND_CONVERSATIONS_DONE = 1 << 12;
 }
 
 - (void)onDeleteContactWithRequestId:(int64_t)requestId contactId:(nonnull NSUUID *)contactId {
-    DDLogVerbose(@"%@ onDeleteContactWithRequestId: %lld contact: %@", LOG_TAG, requestId, contactId);
+    DDLogVerbose(@"%@ onDeleteContactWithRequestId: %lld contactId: %@", LOG_TAG, requestId, contactId);
     
     [(ChatService *)self.service onDeleteContact:contactId];
 }
 
-- (void)onCreateGroupWithRequestId:(int64_t)requestId group:(TLGroup *)group conversation:(id<TLGroupConversation>)conversation {
+- (void)onCreateGroupWithRequestId:(int64_t)requestId group:(nonnull TLGroup *)group conversation:(nonnull id<TLGroupConversation>)conversation {
     DDLogVerbose(@"%@ onCreateGroupWithRequestId: %lld group: %@ conversation: %@", LOG_TAG, requestId, group, conversation);
     
     [(ChatService *)self.service onCreateGroup:group conversation:conversation];
 }
 
-- (void)onDeleteGroupWithRequestId:(int64_t)requestId groupId:(NSUUID *)groupId {
-    DDLogVerbose(@"%@ onDeleteGroupWithRequestId: %lld group: %@", LOG_TAG, requestId, groupId);
+- (void)onDeleteGroupWithRequestId:(int64_t)requestId groupId:(nonnull NSUUID *)groupId {
+    DDLogVerbose(@"%@ onDeleteGroupWithRequestId: %lld groupId: %@", LOG_TAG, requestId, groupId);
     
     [(ChatService *)self.service onDeleteGroup:groupId];
 }
 
-- (void)onUpdateGroupWithRequestId:(int64_t)requestId group:(TLGroup *)group {
+- (void)onUpdateGroupWithRequestId:(int64_t)requestId group:(nonnull TLGroup *)group {
     DDLogVerbose(@"%@ onUpdateGroupWithRequestId: %lld group: %@", LOG_TAG, requestId, group);
     
     [(ChatService *)self.service onUpdateGroup:group];
 }
 
-- (void)onMoveToSpaceWithRequestId:(int64_t)requestId group:(TLGroup *)group oldSpace:(TLSpace *)oldSpace {
+- (void)onMoveToSpaceWithRequestId:(int64_t)requestId group:(nonnull TLGroup *)group oldSpace:(nonnull TLSpace *)oldSpace {
     DDLogVerbose(@"%@ onMoveToSpaceWithRequestId: %lld group: %@ oldSpace: %@", LOG_TAG, requestId, group, oldSpace);
     
     [(ChatService *)self.service onMoveGroup:group oldSpace:oldSpace];
 }
 
-- (void)onDeleteConversationWithRequestId:(int64_t)requestId conversationId:(NSUUID *)conversationId {
+- (void)onDeleteConversationWithRequestId:(int64_t)requestId conversationId:(nonnull NSUUID *)conversationId {
     DDLogVerbose(@"%@ onDeleteConversationWithRequestId: %lld conversationId: %@", LOG_TAG, requestId, conversationId);
     
     [(ChatService *)self.service onDeleteConversation:conversationId];
@@ -240,7 +239,7 @@ static const int FIND_CONVERSATIONS_DONE = 1 << 12;
 
 @interface ChatServiceConversationServiceDelegate:NSObject <TLConversationServiceDelegate>
 
-@property (weak) ChatService *service;
+@property (weak, nullable) ChatService *service;
 
 - (nonnull instancetype)initWithService:(nonnull ChatService *)service;
 
@@ -255,7 +254,7 @@ static const int FIND_CONVERSATIONS_DONE = 1 << 12;
 
 @implementation ChatServiceConversationServiceDelegate
 
-- (instancetype)initWithService:(ChatService *)service {
+- (nonnull instancetype)initWithService:(nonnull ChatService *)service {
     DDLogVerbose(@"%@ initWithService: %@", LOG_TAG, service);
     
     self = [super init];
@@ -266,25 +265,25 @@ static const int FIND_CONVERSATIONS_DONE = 1 << 12;
     return self;
 }
 
-- (void)onGetOrCreateConversationWithRequestId:(int64_t)requestId conversation:(id <TLConversation>)conversation {
+- (void)onGetOrCreateConversationWithRequestId:(int64_t)requestId conversation:(nonnull id <TLConversation>)conversation {
     DDLogVerbose(@"%@ onGetOrCreateConversationWithRequestId: %lld conversation: %@", LOG_TAG, requestId, conversation);
     
     [self.service onGetOrCreateConversation:conversation];
 }
 
-- (void)onPushDescriptorRequestId:(int64_t)requestId conversation:(id<TLConversation>)conversation descriptor:(TLDescriptor *)descriptor {
+- (void)onPushDescriptorRequestId:(int64_t)requestId conversation:(nonnull id<TLConversation>)conversation descriptor:(nonnull TLDescriptor *)descriptor {
     DDLogVerbose(@"%@ onPushDescriptorRequestId: %lld conversation: %@ descriptor: %@", LOG_TAG, requestId, conversation, descriptor);
     
     [self.service onPushDescriptor:descriptor conversation:conversation];
 }
 
-- (void)onPopDescriptorWithRequestId:(int64_t)requestId conversation:(id <TLConversation>)conversation descriptor:(TLDescriptor *)descriptor {
+- (void)onPopDescriptorWithRequestId:(int64_t)requestId conversation:(nonnull id <TLConversation>)conversation descriptor:(nonnull TLDescriptor *)descriptor {
     DDLogVerbose(@"%@ onPopDescriptorWithRequestId: %lld conversation: %@ descriptor: %@", LOG_TAG, requestId, conversation, descriptor);
     
     [self.service onPopDescriptor:descriptor conversation:conversation];
 }
 
-- (void)onUpdateDescriptorWithRequestId:(int64_t)requestId conversation:(id<TLConversation>)conversation descriptor:(TLDescriptor *)descriptor updateType:(TLConversationServiceUpdateType)updateType {
+- (void)onUpdateDescriptorWithRequestId:(int64_t)requestId conversation:(nonnull id<TLConversation>)conversation descriptor:(nonnull TLDescriptor *)descriptor updateType:(TLConversationServiceUpdateType)updateType {
     DDLogVerbose(@"%@ onUpdateDescriptorWithRequestId: %lld conversation: %@ descriptor: %@ updateType: %u", LOG_TAG, requestId, conversation, descriptor, updateType);
     
     if (updateType == TLConversationServiceUpdateTypeContent && descriptor.getType != TLDescriptorTypeObjectDescriptor && descriptor.getType != TLDescriptorTypeCallDescriptor) {
@@ -294,43 +293,43 @@ static const int FIND_CONVERSATIONS_DONE = 1 << 12;
     [self.service onUpdateDescriptor:descriptor conversation:conversation];
 }
 
-- (void)onMarkDescriptorReadWithRequestId:(int64_t)requestId conversation:(id<TLConversation>)conversation descriptor:(TLDescriptor *)descriptor {
+- (void)onMarkDescriptorReadWithRequestId:(int64_t)requestId conversation:(nonnull id<TLConversation>)conversation descriptor:(nonnull TLDescriptor *)descriptor {
     DDLogVerbose(@"%@ onMarkDescriptorReadWithRequestId: %lld conversation: %@ descriptor: %@", LOG_TAG, requestId, conversation, descriptor);
     
     [self.service onPopDescriptor:descriptor conversation:conversation];
 }
 
-- (void)onDeleteDescriptorsWithRequestId:(int64_t)requestId conversation:(id<TLConversation>)conversation descriptors:(nonnull NSSet<TLDescriptorId *> *)descriptors {
+- (void)onDeleteDescriptorsWithRequestId:(int64_t)requestId conversation:(nonnull id<TLConversation>)conversation descriptors:(nonnull NSSet<TLDescriptorId *> *)descriptors {
     DDLogVerbose(@"%@ onDeleteDescriptorsWithRequestId: %lld conversation: %@ descriptors: %@", LOG_TAG, requestId, conversation, descriptors);
     
     [self.service onDeleteDescriptors:descriptors conversation:conversation];
 }
 
-- (void)onJoinGroupRequestWithRequestId:(int64_t)requestId group:(id <TLGroupConversation>)group invitation:(TLInvitationDescriptor *)invitation memberId:(NSUUID *)memberId {
-    DDLogVerbose(@"%@ onJoinGroupWithRequestId: %lld group: %@ invitation: %@ memberId: %@", LOG_TAG, requestId, group, invitation, memberId);
+- (void)onJoinGroupRequestWithRequestId:(int64_t)requestId group:(nonnull id <TLGroupConversation>)group invitation:(nullable TLInvitationDescriptor *)invitation memberId:(nonnull NSUUID *)memberId {
+    DDLogVerbose(@"%@ onJoinGroupRequestWithRequestId: %lld group: %@ invitation: %@ memberId: %@", LOG_TAG, requestId, group, invitation, memberId);
     
     [self.service onJoinGroup:group memberId:memberId];
 }
 
-- (void)onJoinGroupResponseWithRequestId:(int64_t)requestId group:(id <TLGroupConversation>)group invitation:(TLInvitationDescriptor *)invitation {
+- (void)onJoinGroupResponseWithRequestId:(int64_t)requestId group:(nonnull id <TLGroupConversation>)group invitation:(nullable TLInvitationDescriptor *)invitation {
     DDLogVerbose(@"%@ onJoinGroupResponseWithRequestId: %lld group: %@ invitation: %@", LOG_TAG, requestId, group, invitation);
     
     [self.service onJoinGroup:group memberId:nil];
 }
 
-- (void)onLeaveGroupWithRequestId:(int64_t)requestId group:(id <TLGroupConversation>)group memberId:(NSUUID *)memberId {
+- (void)onLeaveGroupWithRequestId:(int64_t)requestId group:(nonnull id <TLGroupConversation>)group memberId:(nonnull NSUUID *)memberId {
     DDLogVerbose(@"%@ onLeaveGroupWithRequestId: %lld group: %@ memberId: %@", LOG_TAG, requestId, group, memberId);
     
     [self.service onLeaveGroup:group memberId:memberId];
 }
 
-- (void)onResetConversationWithRequestId:(int64_t)requestId conversation:(id <TLConversation>)conversation clearMode:(TLConversationServiceClearMode)clearMode {
+- (void)onResetConversationWithRequestId:(int64_t)requestId conversation:(nonnull id <TLConversation>)conversation clearMode:(TLConversationServiceClearMode)clearMode {
     DDLogVerbose(@"%@ onResetConversationWithRequestId: %lld conversation: %@ clearMode: %d", LOG_TAG, requestId, conversation, clearMode);
     
     [self.service onResetConversation:conversation clearMode:clearMode];
 }
 
-- (void)onDeleteGroupConversationWithRequestId:(int64_t)requestId conversationId:(NSUUID *)conversationId groupId:(NSUUID *)groupId {
+- (void)onDeleteGroupConversationWithRequestId:(int64_t)requestId conversationId:(nonnull NSUUID *)conversationId groupId:(nonnull NSUUID *)groupId {
     DDLogVerbose(@"%@ onDeleteGroupConversationWithRequestId: %lld conversationId: %@ groupId: %@", LOG_TAG, requestId, conversationId, groupId);
     
     [self.service onDeleteGroupConversation:conversationId groupId:groupId];
@@ -360,10 +359,10 @@ static const int FIND_CONVERSATIONS_DONE = 1 << 12;
 @implementation ChatService
 
 - (nullable instancetype)initWithTwinmeContext:(nonnull TLTwinmeContext *)twinmeContext callsMode:(TLDisplayCallsMode)callsMode delegate:(nonnull id <ChatServiceDelegate>)delegate {
-    DDLogVerbose(@"%@ initWithTwinmeContext: %@ delegate: %@", LOG_TAG, twinmeContext, delegate);
-    
+    DDLogVerbose(@"%@ initWithTwinmeContext: %@ callsMode: %d delegate: %@", LOG_TAG, twinmeContext, (int)callsMode, delegate);
+
     self = [super initWithTwinmeContext:twinmeContext tag:LOG_TAG delegate:delegate];
-    
+
     if (self) {
         _groupMemberConversations = [[NSMutableArray alloc]init];
         _conversations = [[NSMutableArray alloc]init];
@@ -385,7 +384,7 @@ static const int FIND_CONVERSATIONS_DONE = 1 << 12;
 }
 
 - (void)getConversationsWithCallsMode:(TLDisplayCallsMode)callsMode {
-    DDLogVerbose(@"%@ getConversations", LOG_TAG);
+    DDLogVerbose(@"%@ getConversationsWithCallsMode: %d", LOG_TAG, (int)callsMode);
     
     self.findName = nil;
     self.callsMode = callsMode;
@@ -399,7 +398,7 @@ static const int FIND_CONVERSATIONS_DONE = 1 << 12;
 }
 
 - (void)findConversationsByName:(nonnull NSString *)name {
-    DDLogVerbose(@"%@ findSpaceByName: %@", LOG_TAG, name);
+    DDLogVerbose(@"%@ findConversationsByName: %@", LOG_TAG, name);
     
     self.findName = [name.lowercaseString stringByFoldingWithOptions:NSDiacriticInsensitiveSearch locale:[NSLocale currentLocale]];
     self.work = FIND_CONVERSATIONS;
@@ -456,7 +455,7 @@ static const int FIND_CONVERSATIONS_DONE = 1 << 12;
     });
 }
 
-- (void)getGroupMembers:(nonnull TLGroup *)group members:(nonnull NSArray *)members {
+- (void)getGroupMembers:(nonnull TLGroup *)group members:(nonnull NSArray<NSUUID *> *)members {
     DDLogVerbose(@"%@ getGroupMembers %@ members:%@", LOG_TAG, group, members);
 
     // Run from the twinlife executor thread since we must update the groupMemberConversations dictionary.
@@ -478,10 +477,12 @@ static const int FIND_CONVERSATIONS_DONE = 1 << 12;
 - (void)resetConversation:(nonnull id<TLOriginator>)originator {
     DDLogVerbose(@"%@ resetConversation: %@", LOG_TAG, originator);
     
-    id<TLConversation> conversation = [[self.twinmeContext getConversationService] getConversationWithSubject:originator];
-    if (conversation) {
-        [[self.twinmeContext getConversationService] clearConversationWithConversation:conversation clearDate:0 clearMode:TLConversationServiceClearBoth];
-    }
+    dispatch_async([self.twinmeContext.twinlife twinlifeQueue], ^{
+        id<TLConversation> conversation = [[self.twinmeContext getConversationService] getConversationWithSubject:originator];
+        if (conversation) {
+            [[self.twinmeContext getConversationService] clearConversationWithConversation:conversation clearDate:0 clearMode:TLConversationServiceClearBoth];
+        }
+    });
 }
 
 #pragma mark - Private methods
@@ -516,6 +517,7 @@ static const int FIND_CONVERSATIONS_DONE = 1 << 12;
     DDLogVerbose(@"%@ nextGroupMember", LOG_TAG);
     
     if (self.groupMemberConversations.count == 0) {
+        self.currentGroupMember = nil;
         self.state |= GET_GROUP_MEMBER | GET_GROUP_MEMBER_DONE;
     } else {
         self.currentGroupMember = [self.groupMemberConversations objectAtIndex:0];
@@ -524,7 +526,7 @@ static const int FIND_CONVERSATIONS_DONE = 1 << 12;
     }
 }
 
-- (void)onGetGroupMember:(TLGroupMember *)member {
+- (void)onGetGroupMember:(nullable TLGroupMember *)member {
     DDLogVerbose(@"%@ onGetGroupMember: %@", LOG_TAG, member);
     
     self.state |= GET_GROUP_MEMBER_DONE;
@@ -576,7 +578,7 @@ static const int FIND_CONVERSATIONS_DONE = 1 << 12;
     [self runOnDeleteContact:contactId];
 }
 
-- (void)onCreateGroup:(TLGroup *)group conversation:(nonnull id<TLGroupConversation>)conversation {
+- (void)onCreateGroup:(nonnull TLGroup *)group conversation:(nonnull id<TLGroupConversation>)conversation {
     DDLogVerbose(@"%@ onCreateGroup: %@ conversation: %@", LOG_TAG, group, conversation);
     
     if (self.space == group.space) {
@@ -642,14 +644,16 @@ static const int FIND_CONVERSATIONS_DONE = 1 << 12;
     }
         
     if ([self.originatorIds containsObject:conversation.contactId]) {
-        [self.conversations addObject:conversation];
+        if (![self.conversations containsObject:conversation]) {
+            [self.conversations addObject:conversation];
+        }
         dispatch_async(dispatch_get_main_queue(), ^{
             [(id<ChatServiceDelegate>)self.delegate onGetOrCreateConversation:conversation];
         });
     }
 }
 
-- (void)onGetConversations:(NSArray<TLConversationDescriptorPair *>*)conversations {
+- (void)onGetConversations:(nonnull NSArray<TLConversationDescriptorPair *> *)conversations {
     DDLogVerbose(@"%@ onGetConversations: %@", LOG_TAG, conversations);
     
     [self.conversations removeAllObjects];
@@ -663,7 +667,7 @@ static const int FIND_CONVERSATIONS_DONE = 1 << 12;
     });
 }
 
-- (void)onJoinGroup:(id <TLGroupConversation>)group memberId:(NSUUID *)memberId {
+- (void)onJoinGroup:(nonnull id <TLGroupConversation>)group memberId:(nullable NSUUID *)memberId {
     DDLogVerbose(@"%@ onJoinGroup: %@ memberId: %@", LOG_TAG, group, memberId);
     
     if ([self.originatorIds containsObject:group.contactId] ) {
@@ -673,7 +677,7 @@ static const int FIND_CONVERSATIONS_DONE = 1 << 12;
     }
 }
 
-- (void)onLeaveGroup:(id <TLGroupConversation>)group memberId:(NSUUID *)memberId {
+- (void)onLeaveGroup:(nonnull id <TLGroupConversation>)group memberId:(nonnull NSUUID *)memberId {
     DDLogVerbose(@"%@ onLeaveGroup: %@ memberId: %@", LOG_TAG, group, memberId);
     
     if ([self.originatorIds containsObject:group.contactId]) {
@@ -690,7 +694,7 @@ static const int FIND_CONVERSATIONS_DONE = 1 << 12;
     }
 }
 
-- (void)onResetConversation:(id <TLConversation>)conversation clearMode:(TLConversationServiceClearMode)clearMode {
+- (void)onResetConversation:(nonnull id <TLConversation>)conversation clearMode:(TLConversationServiceClearMode)clearMode {
     DDLogVerbose(@"%@ onResetConversation: %@ clearMode:%d", LOG_TAG, conversation, clearMode);
     
     if ([self.originatorIds containsObject:conversation.contactId]) {
@@ -700,7 +704,7 @@ static const int FIND_CONVERSATIONS_DONE = 1 << 12;
     }
 }
 
-- (void)onPushDescriptor:(TLDescriptor *)descriptor conversation:(id <TLConversation>)conversation {
+- (void)onPushDescriptor:(nonnull TLDescriptor *)descriptor conversation:(nonnull id <TLConversation>)conversation {
     DDLogVerbose(@"%@ onPushDescriptor: %@ conversation: %@", LOG_TAG, descriptor, conversation);
     
     if ([self.originatorIds containsObject:conversation.contactId]) {
@@ -715,7 +719,7 @@ static const int FIND_CONVERSATIONS_DONE = 1 << 12;
     }
 }
 
-- (void)onPopDescriptor:(TLDescriptor *)descriptor conversation:(id <TLConversation>)conversation {
+- (void)onPopDescriptor:(nonnull TLDescriptor *)descriptor conversation:(nonnull id <TLConversation>)conversation {
     DDLogVerbose(@"%@ onPopDescriptor: %@ conversation: %@", LOG_TAG, descriptor, conversation);
     
     if ([self.originatorIds containsObject:conversation.contactId]) {
@@ -730,7 +734,7 @@ static const int FIND_CONVERSATIONS_DONE = 1 << 12;
     }
 }
 
-- (void)onUpdateDescriptor:(TLDescriptor *)descriptor conversation:(id <TLConversation>)conversation {
+- (void)onUpdateDescriptor:(nonnull TLDescriptor *)descriptor conversation:(nonnull id <TLConversation>)conversation {
     DDLogVerbose(@"%@ onUpdateDescriptor: %@ conversation: %@", LOG_TAG, descriptor, conversation);
     
     if ([self.originatorIds containsObject:conversation.contactId]) {
@@ -745,7 +749,7 @@ static const int FIND_CONVERSATIONS_DONE = 1 << 12;
     }
 }
 
-- (void)onDeleteDescriptors:(NSSet<TLDescriptorId *> *)descriptors conversation:(id <TLConversation>)conversation {
+- (void)onDeleteDescriptors:(nonnull NSSet<TLDescriptorId *> *)descriptors conversation:(nonnull id <TLConversation>)conversation {
     DDLogVerbose(@"%@ onDeleteDescriptors: %@ conversation: %@", LOG_TAG, descriptors, conversation);
     
     if ([self.originatorIds containsObject:conversation.contactId]) {
@@ -875,6 +879,9 @@ static const int FIND_CONVERSATIONS_DONE = 1 << 12;
             NSString *findName = self.findName;
             if (findName) {
                 filter.acceptWithObject = ^BOOL(id<TLDatabaseObject> object) {
+                    if (![object conformsToProtocol:@protocol(TLConversation)]) {
+                        return NO;
+                    }
                     id<TLConversation> conversation = (id<TLConversation>)object;
                     NSString *contactName = [conversation.subject.name stringByFoldingWithOptions:NSDiacriticInsensitiveSearch locale:[NSLocale currentLocale]];
                     return [contactName.lowercaseString containsString:findName];
@@ -909,7 +916,7 @@ static const int FIND_CONVERSATIONS_DONE = 1 << 12;
     [[self.twinmeContext getConversationService] addDelegate:self.conversationServiceDelegate];
 }
 
-- (void)onErrorWithOperationId:(int)operationId errorCode:(TLBaseServiceErrorCode)errorCode errorParameter:(NSString *)errorParameter {
+- (void)onErrorWithOperationId:(int)operationId errorCode:(TLBaseServiceErrorCode)errorCode errorParameter:(nullable NSString *)errorParameter {
     DDLogVerbose(@"%@ onErrorWithOperationId: %d errorCode: %d errorParameter: %@", LOG_TAG, operationId, errorCode, errorParameter);
 
     // Wait for reconnection
@@ -924,10 +931,6 @@ static const int FIND_CONVERSATIONS_DONE = 1 << 12;
                 [self nextGroupMember];
                 return;
 
-            case RESET_CONVERSATION:
-                // Nothing to do, ignore the conversation does not exist.
-                return;
-                
             default:
                 break;
         }

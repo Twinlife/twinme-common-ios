@@ -1,5 +1,5 @@
 /*
- *  Copyright (c) 2018-2024 twinlife SA.
+ *  Copyright (c) 2018-2026 twinlife SA.
  *  SPDX-License-Identifier: AGPL-3.0-only
  *
  *  Contributors:
@@ -41,16 +41,16 @@ static const int GET_TWINCODE = 1 << 5;
 static const int GET_TWINCODE_DONE = 1 << 6;
 static const int GET_TWINCODE_IMAGE = 1 << 7;
 static const int GET_TWINCODE_IMAGE_DONE = 1 << 8;
-static const int ACCEPT_INVITATION = 1 << 12;
-static const int ACCEPT_INVITATION_DONE = 1 << 13;
-static const int DECLINE_INVITATION = 1 << 14;
-static const int DECLINE_INVITATION_DONE = 1 << 15;
-static const int DELETE_INVITATION = 1 << 16;
-static const int DELETE_INVITATION_DONE = 1 << 17;
-static const int SET_CURRENT_SPACE = 1 << 18;
-static const int SET_CURRENT_SPACE_DONE = 1 << 19;
-static const int MOVE_GROUP_SPACE = 1 << 20;
-static const int MOVE_GROUP_SPACE_DONE = 1 << 21;
+static const int ACCEPT_INVITATION = 1 << 9;
+static const int ACCEPT_INVITATION_DONE = 1 << 10;
+static const int DECLINE_INVITATION = 1 << 11;
+static const int DECLINE_INVITATION_DONE = 1 << 12;
+static const int DELETE_INVITATION = 1 << 13;
+static const int DELETE_INVITATION_DONE = 1 << 14;
+static const int SET_CURRENT_SPACE = 1 << 15;
+static const int SET_CURRENT_SPACE_DONE = 1 << 16;
+static const int MOVE_GROUP_SPACE = 1 << 17;
+static const int MOVE_GROUP_SPACE_DONE = 1 << 18;
 
 //
 // Interface: GroupInvitationService ()
@@ -62,24 +62,13 @@ static const int MOVE_GROUP_SPACE_DONE = 1 << 21;
 @interface GroupInvitationService ()
 
 @property (nonatomic, nullable) TLInvitationDescriptor *invitationDescriptor;
-@property (nonatomic, nullable) NSUUID *conversationId;
 @property (nonatomic, nullable) TLGroup *group;
 @property (nonatomic, nullable) TLImageId *avatarId;
-@property (nonatomic, nullable) UIImage *avatarImage;
-@property (nonatomic, nullable) NSUUID *groupId;
 @property (nonatomic, nullable) NSUUID *contactId;
-@property (nonatomic, nullable) NSUUID *memberTwincodeId;
-@property (nonatomic, nullable) NSMutableArray<TLContact*> *inviteContacts;
-@property (nonatomic, nullable) NSMutableArray<TLGroupMember*> *groupMembers;
-@property (nonatomic, nullable) NSMutableArray<id<TLGroupMemberConversation>> *groupMemberConversations;
-@property (nonatomic, nullable) id<TLGroupMemberConversation> currentGroupMember;
-@property (nonatomic, nullable) TLContact *currentInvitedContact;
-@property (nonatomic, nullable) id<TLGroupConversation> groupConversation;
 @property (nonatomic, nullable) TLTwincodeOutbound *twincodeOutbound;
 @property (nonatomic, nullable) TLDescriptorId *descriptorId;
-@property (nonatomic) int64_t joinPermissions;
 @property (nonatomic) int work;
-@property (nonatomic, readonly) GroupInvitationServiceConversationServiceDelegate *conversationServiceDelegate;
+@property (nonatomic, readonly, nonnull) GroupInvitationServiceConversationServiceDelegate *conversationServiceDelegate;
 
 - (void)onOperation;
 
@@ -91,9 +80,9 @@ static const int MOVE_GROUP_SPACE_DONE = 1 << 21;
 
 - (void)onGetContact:(nullable TLContact *)contact errorCode:(TLBaseServiceErrorCode)errorCode;
 
-- (void)onGetTwincodeOutbound:(nonnull TLTwincodeOutbound *)twincodeOutbound errorCode:(TLBaseServiceErrorCode)errorCode;
+- (void)onGetTwincodeOutbound:(nullable TLTwincodeOutbound *)twincodeOutbound errorCode:(TLBaseServiceErrorCode)errorCode;
 
-- (void)onJoinGroupWithOperationId:(int)operationId group:(nonnull id <TLGroupConversation>)group invitation:(nonnull TLInvitationDescriptor *)invitation twincodeOutboundId:(nonnull NSUUID *)twincodeOutboundId;
+- (void)onJoinGroupWithOperationId:(int)operationId group:(nonnull id <TLGroupConversation>)group invitation:(nullable TLInvitationDescriptor *)invitation twincodeOutboundId:(nullable NSUUID *)twincodeOutboundId;
 
 - (void)onMarkDescriptorDeletedWithConversation:(nonnull id<TLConversation>)conversation descriptor:(nonnull TLDescriptor *)descriptor;
 
@@ -129,7 +118,7 @@ static const int MOVE_GROUP_SPACE_DONE = 1 << 21;
     return self;
 }
 
-- (void)onCreateGroupWithRequestId:(int64_t)requestId group:(nonnull TLGroup *)group conversation:(id<TLGroupConversation>)conversation {
+- (void)onCreateGroupWithRequestId:(int64_t)requestId group:(nonnull TLGroup *)group conversation:(nonnull id<TLGroupConversation>)conversation {
     DDLogVerbose(@"%@ onCreateGroupWithRequestId: %lld group: %@ conversation: %@", LOG_TAG, requestId, group, conversation);
     
     int operationId = [self.service getOperation:requestId];
@@ -140,7 +129,7 @@ static const int MOVE_GROUP_SPACE_DONE = 1 << 21;
     [(GroupInvitationService *)self.service onCreateGroup:group conversation:conversation];
 }
 
-- (void)onMoveToSpaceWithRequestId:(int64_t)requestId group:(TLGroup *)group oldSpace:(TLSpace *)oldSpace {
+- (void)onMoveToSpaceWithRequestId:(int64_t)requestId group:(nonnull TLGroup *)group oldSpace:(nonnull TLSpace *)oldSpace {
     DDLogVerbose(@"%@ onMoveToSpaceWithRequestId: %lld group: %@ oldSpace: %@", LOG_TAG, requestId, group, oldSpace);
     
     int operationId = [self.service getOperation:requestId];
@@ -151,14 +140,17 @@ static const int MOVE_GROUP_SPACE_DONE = 1 << 21;
     [(GroupInvitationService *)self.service onMoveGroupToSpace:group oldSpace:oldSpace];
 }
 
-- (void)onSetCurrentSpaceWithRequestId:(int64_t)requestId space:(TLSpace *)space {
+- (void)onSetCurrentSpaceWithRequestId:(int64_t)requestId space:(nonnull TLSpace *)space {
     DDLogVerbose(@"%@ onSetCurrentSpaceWithRequestId: %lld space: %@", LOG_TAG, requestId, space);
-    
+
+    [self.service finishOperation:requestId];
+
     [(GroupInvitationService *)self.service onSetCurrentSpace:space];
 }
 
 - (void)onErrorWithRequestId:(int64_t)requestId errorCode:(TLBaseServiceErrorCode)errorcode errorParameter:(nullable NSString *)errorParameter {
-    
+    DDLogVerbose(@"%@ onErrorWithRequestId: %lld errorCode: %d errorParameter: %@", LOG_TAG, requestId, errorcode, errorParameter);
+
     int operationId = [self.service getOperation:requestId];
     if (!operationId) {
         return;
@@ -176,7 +168,7 @@ static const int MOVE_GROUP_SPACE_DONE = 1 << 21;
 
 @interface GroupInvitationServiceConversationServiceDelegate:NSObject <TLConversationServiceDelegate>
 
-@property (weak) GroupInvitationService *service;
+@property (weak, nullable) GroupInvitationService *service;
 
 - (nonnull instancetype)initWithService:(nonnull GroupInvitationService *)service;
 
@@ -202,7 +194,7 @@ static const int MOVE_GROUP_SPACE_DONE = 1 << 21;
     return self;
 }
 
-- (void)onJoinGroupWithRequestId:(int64_t)requestId group:(id <TLGroupConversation>)group invitation:(nullable TLInvitationDescriptor *)invitation {
+- (void)onJoinGroupWithRequestId:(int64_t)requestId group:(nonnull id <TLGroupConversation>)group invitation:(nullable TLInvitationDescriptor *)invitation {
     DDLogVerbose(@"%@ onJoinGroupWithRequestId: %lld group: %@ invitation: %@", LOG_TAG, requestId, group, invitation);
     
     int operationId = [self.service getOperation:requestId];
@@ -268,8 +260,7 @@ static const int MOVE_GROUP_SPACE_DONE = 1 << 21;
 
 - (void)initWithDescriptorId:(nonnull TLDescriptorId *)descriptorId contactId:(nonnull NSUUID *)contactId {
     DDLogVerbose(@"%@ initWithDescriptorId: %@ contactId: %@", LOG_TAG, descriptorId, contactId);
-    
-    self.work |= GET_TWINCODE;
+
     self.descriptorId = descriptorId;
     self.contactId = contactId;
     [self startOperation];
@@ -301,7 +292,7 @@ static const int MOVE_GROUP_SPACE_DONE = 1 << 21;
 }
 
 - (void)setCurrentSpace:(nonnull TLSpace *)space {
-    DDLogVerbose(@"%@ setCuurentSpace: %@", LOG_TAG, space);
+    DDLogVerbose(@"%@ setCurrentSpace: %@", LOG_TAG, space);
     
     int64_t requestId = [self newOperation:SET_CURRENT_SPACE];
     [self showProgressIndicator];
@@ -314,11 +305,15 @@ static const int MOVE_GROUP_SPACE_DONE = 1 << 21;
 
 #pragma mark - Private methods
 
-- (void)onGetSpace:(nonnull TLSpace *)space {
-    DDLogVerbose(@"%@ onGetSpace: %@", LOG_TAG, space);
-    
+- (void)onGetSpace:(nullable TLSpace *)space errorCode:(TLBaseServiceErrorCode)errorCode {
+    DDLogVerbose(@"%@ onGetSpace: %@ errorCode: %d", LOG_TAG, space, errorCode);
+
     self.state |= GET_SPACE_DONE;
-    [self runOnGetSpace:space avatar:nil];
+    if (errorCode != TLBaseServiceErrorCodeSuccess || !space) {
+        [self runOnGetSpaceNotFound];
+    } else {
+        [self runOnGetSpace:space avatar:nil];
+    }
     [self onOperation];
 }
 
@@ -330,7 +325,7 @@ static const int MOVE_GROUP_SPACE_DONE = 1 << 21;
     [self onOperation];
 }
 
-- (void)onCreateGroup:(TLGroup *)group conversation:(id<TLGroupConversation>)conversation {
+- (void)onCreateGroup:(nonnull TLGroup *)group conversation:(nonnull id<TLGroupConversation>)conversation {
     DDLogVerbose(@"%@ onCreateGroup: %@ conversation: %@", LOG_TAG, group, conversation);
     
     self.state |= ACCEPT_INVITATION_DONE;
@@ -347,7 +342,7 @@ static const int MOVE_GROUP_SPACE_DONE = 1 << 21;
     DDLogVerbose(@"%@ onGetContact: %@ errorCode: %d", LOG_TAG, contact, errorCode);
     
     self.state |= GET_CONTACT_DONE;
-    if (contact) {
+    if (contact && [(id)self.delegate respondsToSelector:@selector(onGetContact:avatar:)]) {
         UIImage *image = [self getImageWithContact:contact];
         dispatch_async(dispatch_get_main_queue(), ^{
             [(id<GroupInvitationServiceDelegate>)self.delegate onGetContact:contact avatar:image];
@@ -356,7 +351,7 @@ static const int MOVE_GROUP_SPACE_DONE = 1 << 21;
     [self onOperation];
 }
 
-- (void)onGetTwincodeOutbound:(nonnull TLTwincodeOutbound *)twincodeOutbound errorCode:(TLBaseServiceErrorCode)errorCode {
+- (void)onGetTwincodeOutbound:(nullable TLTwincodeOutbound *)twincodeOutbound errorCode:(TLBaseServiceErrorCode)errorCode {
     DDLogVerbose(@"%@ onGetTwincodeOutbound: %@ errorCode: %d", LOG_TAG, twincodeOutbound, errorCode);
 
     if (errorCode == TLBaseServiceErrorCodeTwinlifeOffline) {
@@ -371,9 +366,11 @@ static const int MOVE_GROUP_SPACE_DONE = 1 << 21;
 
         self.avatarId = [twincodeOutbound avatarId];
         self.twincodeOutbound = twincodeOutbound;
-        dispatch_async(dispatch_get_main_queue(), ^{
-            [(id<GroupInvitationServiceDelegate>)self.delegate onGetInvitationWithInvitationDescriptor:self.invitationDescriptor avatar:nil];
-        });
+        if ([(id)self.delegate respondsToSelector:@selector(onGetInvitationWithInvitationDescriptor:avatar:)]) {
+            dispatch_async(dispatch_get_main_queue(), ^{
+                [(id<GroupInvitationServiceDelegate>)self.delegate onGetInvitationWithInvitationDescriptor:self.invitationDescriptor avatar:nil];
+            });
+        }
     } else if (errorCode == TLBaseServiceErrorCodeItemNotFound || errorCode == TLBaseServiceErrorCodeExpired) {
         [self onInvitationDeleted];
     } else {
@@ -383,7 +380,7 @@ static const int MOVE_GROUP_SPACE_DONE = 1 << 21;
     [self onOperation];
 }
 
-- (void)onJoinGroupWithOperationId:(int)operationId group:(id <TLGroupConversation>)group invitation:(TLInvitationDescriptor *)invitation twincodeOutboundId:(NSUUID *)twincodeOutboundId {
+- (void)onJoinGroupWithOperationId:(int)operationId group:(nonnull id <TLGroupConversation>)group invitation:(nullable TLInvitationDescriptor *)invitation twincodeOutboundId:(nullable NSUUID *)twincodeOutboundId {
     DDLogVerbose(@"%@ onJoinGroupWithOperationId: %d group: %@ invitation: %@ twincodeOutboundId: %@", LOG_TAG, operationId, group, invitation, twincodeOutboundId);
     
     switch (operationId) {
@@ -408,7 +405,7 @@ static const int MOVE_GROUP_SPACE_DONE = 1 << 21;
     [self onOperation];
 }
 
-- (void)onMarkDescriptorDeletedWithConversation:(id<TLConversation>)conversation descriptor:(TLDescriptor *)descriptor {
+- (void)onMarkDescriptorDeletedWithConversation:(nonnull id<TLConversation>)conversation descriptor:(nonnull TLDescriptor *)descriptor {
     DDLogVerbose(@"%@ onMarkDescriptorDeletedWithConversation: %@ descriptor: %@", LOG_TAG, conversation, descriptor);
 
     self.state |= DELETE_INVITATION_DONE;
@@ -421,7 +418,7 @@ static const int MOVE_GROUP_SPACE_DONE = 1 << 21;
     [self onOperation];
 }
 
-- (void)onMoveGroupToSpace:(TLGroup *)group oldSpace:(TLSpace *)oldSpace {
+- (void)onMoveGroupToSpace:(nonnull TLGroup *)group oldSpace:(nonnull TLSpace *)oldSpace {
     DDLogVerbose(@"%@ onMoveGroupToSpace group: %@ oldSpace: %@", LOG_TAG, group, oldSpace);
     
     self.state |= MOVE_GROUP_SPACE_DONE;
@@ -437,9 +434,11 @@ static const int MOVE_GROUP_SPACE_DONE = 1 << 21;
 - (void)onInvitationDeleted {
     DDLogVerbose(@"%@ onInvitationDeleted", LOG_TAG);
 
-    dispatch_async(dispatch_get_main_queue(), ^{
-        [(id<GroupInvitationServiceDelegate>)self.delegate onDeletedInvitation];
-    });
+    if ([(id)self.delegate respondsToSelector:@selector(onDeletedInvitation)]) {
+        dispatch_async(dispatch_get_main_queue(), ^{
+            [(id<GroupInvitationServiceDelegate>)self.delegate onDeletedInvitation];
+        });
+    }
 }
 
 - (void)onOperation {
@@ -452,7 +451,7 @@ static const int MOVE_GROUP_SPACE_DONE = 1 << 21;
     if ((self.state & GET_SPACE) == 0) {
         self.state |= GET_SPACE;
         [self.twinmeContext getCurrentSpaceWithBlock:^(TLBaseServiceErrorCode errorCode, TLSpace *space) {
-            [self onGetSpace:space];
+            [self onGetSpace:space errorCode:errorCode];
         }];
         return;
     }
@@ -506,7 +505,7 @@ static const int MOVE_GROUP_SPACE_DONE = 1 << 21;
             DDLogVerbose(@"%@ getImageWithImageId: %@", LOG_TAG, self.avatarId);
             [[self.twinmeContext getImageService] getImageWithImageId:self.avatarId kind:TLImageServiceKindThumbnail withBlock:^(TLBaseServiceErrorCode errorCode, UIImage *image) {
                 self.state |= GET_TWINCODE_IMAGE_DONE;
-                if (errorCode == TLBaseServiceErrorCodeSuccess && image) {
+                if (errorCode == TLBaseServiceErrorCodeSuccess && image && [(id)self.delegate respondsToSelector:@selector(onGetInvitationWithInvitationDescriptor:avatar:)]) {
                     dispatch_async(dispatch_get_main_queue(), ^{
                         [(id<GroupInvitationServiceDelegate>)self.delegate onGetInvitationWithInvitationDescriptor:self.invitationDescriptor avatar:image];
                     });
@@ -542,6 +541,7 @@ static const int MOVE_GROUP_SPACE_DONE = 1 << 21;
             int64_t requestId = [self newOperation:DECLINE_INVITATION];
             TLBaseServiceErrorCode errorCode = [[self.twinmeContext getConversationService] joinGroupWithRequestId:requestId descriptorId:self.invitationDescriptor.descriptorId group:nil];
             if (errorCode != TLBaseServiceErrorCodeSuccess) {
+                [self finishOperation:requestId];
                 [self onErrorWithOperationId:DECLINE_INVITATION errorCode:errorCode errorParameter:nil];
             }
         }
@@ -577,7 +577,7 @@ static const int MOVE_GROUP_SPACE_DONE = 1 << 21;
     [super onTwinlifeReady];
 }
 
-- (void)onErrorWithOperationId:(int)operationId errorCode:(TLBaseServiceErrorCode)errorCode errorParameter:(NSString *)errorParameter {
+- (void)onErrorWithOperationId:(int)operationId errorCode:(TLBaseServiceErrorCode)errorCode errorParameter:(nullable NSString *)errorParameter {
     DDLogVerbose(@"%@ onErrorWithOperationId: %d errorCode: %d errorParameter: %@", LOG_TAG, operationId, errorCode, errorParameter);
     
     // Wait for reconnection
@@ -611,9 +611,7 @@ static const int MOVE_GROUP_SPACE_DONE = 1 << 21;
                 
             case DELETE_INVITATION:
                 self.state |= DELETE_INVITATION_DONE;
-                if ([(id)self.delegate respondsToSelector:@selector(onDeletedInvitation)]) {
-                    [(id<GroupInvitationServiceDelegate>)self.delegate onDeletedInvitation];
-                }
+                [self onInvitationDeleted];
                 return;
         }
     } else if (errorCode == TLBaseServiceErrorCodeNoPermission) {

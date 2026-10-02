@@ -1,5 +1,5 @@
 /*
- *  Copyright (c) 2021-2024 twinlife SA.
+ *  Copyright (c) 2021-2026 twinlife SA.
  *  SPDX-License-Identifier: AGPL-3.0-only
  *
  *  Contributors:
@@ -35,8 +35,6 @@ static const int UPDATE_CONTACT_DONE = 1 << 1;
 
 @property (nonatomic, nullable) TLContact *contact;
 @property (nonatomic, nullable) TLCapabilities *identityCapabilities;
-@property (nonatomic, nullable) UIImage *avatar;
-@property (nonatomic, nullable) UIImage *largeAvatar;
 
 @property (nonatomic) int work;
 
@@ -74,7 +72,7 @@ static const int UPDATE_CONTACT_DONE = 1 << 1;
     return self;
 }
 
-- (void)onUpdateContactWithRequestId:(int64_t)requestId contact:(TLContact *)contact {
+- (void)onUpdateContactWithRequestId:(int64_t)requestId contact:(nonnull TLContact *)contact {
     DDLogVerbose(@"%@ onUpdateContactWithRequestId: %lld contact: %@", LOG_TAG, requestId, contact);
     
     int operationId = [self.service getOperation:requestId];
@@ -135,7 +133,7 @@ static const int UPDATE_CONTACT_DONE = 1 << 1;
             self.state |= UPDATE_CONTACT;
             
             int64_t requestId = [self newOperation:UPDATE_CONTACT];
-            [self.twinmeContext updateContactIdentityWithRequestId:requestId contact:self.contact identityName:self.contact.identityName identityAvatar:[self getImageWithContact:self.contact] identityLargeAvatar:self.largeAvatar description:self.contact.identityDescription capabilities:self.identityCapabilities];
+            [self.twinmeContext updateContactIdentityWithRequestId:requestId contact:self.contact identityName:self.contact.identityName identityAvatar:nil identityLargeAvatar:nil description:self.contact.identityDescription capabilities:self.identityCapabilities];
             return;
         }
         
@@ -151,7 +149,7 @@ static const int UPDATE_CONTACT_DONE = 1 << 1;
     [self hideProgressIndicator];
 }
 
-- (void)onUpdateContact:(TLContact *)contact {
+- (void)onUpdateContact:(nonnull TLContact *)contact {
     DDLogVerbose(@"%@ onUpdateContact: %@", LOG_TAG, contact);
     
     self.state |= UPDATE_CONTACT_DONE;
@@ -160,7 +158,7 @@ static const int UPDATE_CONTACT_DONE = 1 << 1;
     [self onOperation];
 }
 
-- (void)onErrorWithOperationId:(int)operationId errorCode:(TLBaseServiceErrorCode)errorCode errorParameter:(NSString *)errorParameter {
+- (void)onErrorWithOperationId:(int)operationId errorCode:(TLBaseServiceErrorCode)errorCode errorParameter:(nullable NSString *)errorParameter {
     DDLogVerbose(@"%@ onErrorWithOperationId: %d errorCode: %i errorParameter: %@", LOG_TAG, operationId, errorCode, errorParameter);
     
     // Wait for reconnection

@@ -31,25 +31,24 @@ static const int GET_OR_CREATE_CONVERSATION_DONE = 1 << 1;
 // Interface: ResetConversationService ()
 //
 
-@class ResetConversationFilesTwinmeContextDelegate;
+@class ResetConversationServiceTwinmeContextDelegate;
 @class ResetConversationServiceConversationServiceDelegate;
 
 @interface ResetConversationService ()
 
-@property NSUUID *conversationId;
-@property (nonatomic) id<TLOriginator> contact;
-@property (nonatomic) NSUUID *twincodeOutboundId;
-@property (nonatomic) NSUUID *peerTwincodeOutboundId;
-@property (nonatomic) id <TLConversation> conversation;
-@property (nonatomic) TLGroup *group;
+@property (nonatomic, nullable) NSUUID *conversationId;
+@property (nonatomic, nullable) id<TLOriginator> contact;
+@property (nonatomic, nullable) NSUUID *twincodeOutboundId;
+@property (nonatomic, nullable) id<TLConversation> conversation;
+@property (nonatomic, nullable) TLGroup *group;
 
-@property (nonatomic) ResetConversationServiceConversationServiceDelegate *resetConversationServiceDelegate;
+@property (nonatomic, readonly, nonnull) ResetConversationServiceConversationServiceDelegate *resetConversationServiceDelegate;
 
 - (void)onOperation;
 
-- (void)onGetOrCreateConversation:(id<TLConversation>)conversation;
+- (void)onGetOrCreateConversation:(nonnull id<TLConversation>)conversation;
 
-- (void)onResetConversation:(id<TLConversation>)conversation clearMode:(TLConversationServiceClearMode)clearMode;
+- (void)onResetConversation:(nonnull id<TLConversation>)conversation clearMode:(TLConversationServiceClearMode)clearMode;
 
 @end
 
@@ -88,9 +87,9 @@ static const int GET_OR_CREATE_CONVERSATION_DONE = 1 << 1;
 
 @interface ResetConversationServiceConversationServiceDelegate:NSObject <TLConversationServiceDelegate>
 
-@property (weak) ResetConversationService *service;
+@property (weak, nullable) ResetConversationService *service;
 
-- (instancetype)initWithService:(ResetConversationService *)service;
+- (nonnull instancetype)initWithService:(nonnull ResetConversationService *)service;
 
 @end
 
@@ -103,9 +102,9 @@ static const int GET_OR_CREATE_CONVERSATION_DONE = 1 << 1;
 
 @implementation ResetConversationServiceConversationServiceDelegate
 
-- (instancetype)initWithService:(ResetConversationService *)service {
+- (nonnull instancetype)initWithService:(nonnull ResetConversationService *)service {
     DDLogVerbose(@"%@ initWithService: %@", LOG_TAG, service);
-    
+
     self = [super init];
     
     if (self) {
@@ -114,7 +113,7 @@ static const int GET_OR_CREATE_CONVERSATION_DONE = 1 << 1;
     return self;
 }
 
-- (void)onResetConversationWithRequestId:(int64_t)requestId conversation:(id <TLConversation>)conversation clearMode:(TLConversationServiceClearMode)clearMode {
+- (void)onResetConversationWithRequestId:(int64_t)requestId conversation:(nonnull id <TLConversation>)conversation clearMode:(TLConversationServiceClearMode)clearMode {
     DDLogVerbose(@"%@ onResetConversationWithRequestId: %lld conversation: %@ clearMode: %d", LOG_TAG, requestId, conversation, clearMode);
     
     if (![conversation isConversationWithUUID:self.service.conversationId]) {
@@ -236,7 +235,7 @@ static const int GET_OR_CREATE_CONVERSATION_DONE = 1 << 1;
     [super onTwinlifeReady];
 }
 
-- (void)onGetOrCreateConversation:(id <TLConversation>)conversation {
+- (void)onGetOrCreateConversation:(nonnull id <TLConversation>)conversation {
     DDLogVerbose(@"%@ onGetOrCreateConversation: %@", LOG_TAG, conversation);
 
     self.state |= GET_OR_CREATE_CONVERSATION_DONE;
@@ -246,7 +245,7 @@ static const int GET_OR_CREATE_CONVERSATION_DONE = 1 << 1;
     [self onOperation];
 }
 
-- (void)onResetConversation:(id <TLConversation>)conversation clearMode:(TLConversationServiceClearMode)clearMode {
+- (void)onResetConversation:(nonnull id <TLConversation>)conversation clearMode:(TLConversationServiceClearMode)clearMode {
     DDLogVerbose(@"%@ onResetConversation: %@ clearMode: %d", LOG_TAG, conversation, clearMode);
     
     dispatch_async(dispatch_get_main_queue(), ^{

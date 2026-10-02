@@ -1,5 +1,5 @@
 /*
- *  Copyright (c) 2017-2024 twinlife SA.
+ *  Copyright (c) 2017-2026 twinlife SA.
  *  SPDX-License-Identifier: AGPL-3.0-only
  *
  *  Contributors:
@@ -77,7 +77,9 @@ static const int ddLogLevel = DDLogLevelWarning;
 
 - (void)onUpdateContactWithRequestId:(int64_t)requestId contact:(nonnull TLContact *)contact {
     DDLogVerbose(@"%@ onUpdateContactWithRequestId: %lld contact: %@", LOG_TAG, requestId, contact);
-    
+
+    [self.service finishOperation:requestId];
+
     [(ShowContactService *)self.service onUpdateContact:contact];
 }
 
@@ -88,7 +90,7 @@ static const int ddLogLevel = DDLogLevelWarning;
 }
 
 - (void)onDeleteContactWithRequestId:(int64_t)requestId contactId:(nonnull NSUUID *)contactId {
-    DDLogVerbose(@"%@ onDeleteContactWithRequestId: %lld contact: %@", LOG_TAG, requestId, contactId);
+    DDLogVerbose(@"%@ onDeleteContactWithRequestId: %lld contactId: %@", LOG_TAG, requestId, contactId);
     
     [self.service finishOperation:requestId];
 
@@ -134,6 +136,7 @@ static const int ddLogLevel = DDLogLevelWarning;
     
     self.contact = contact;
     self.work |= DELETE_CONTACT;
+    self.state &= ~(DELETE_CONTACT | DELETE_CONTACT_DONE);
     [self showProgressIndicator];
     [self startOperation];
 }
@@ -254,7 +257,7 @@ static const int ddLogLevel = DDLogLevelWarning;
     self.contact = contact;
 
     // Check if the image was modified.
-    if ((!self.avatarId && contact.avatarId) || (self.avatarId && [self.avatarId isEqual:contact.avatarId])) {
+    if ((!self.avatarId && contact.avatarId) || (self.avatarId && ![self.avatarId isEqual:contact.avatarId])) {
         self.avatarId = contact.avatarId;
         self.avatar = [self getImageWithContact:contact];
         self.state &= ~(GET_CONTACT_THUMBNAIL_IMAGE | GET_CONTACT_THUMBNAIL_IMAGE_DONE | GET_CONTACT_IMAGE | GET_CONTACT_IMAGE_DONE);
@@ -271,9 +274,10 @@ static const int ddLogLevel = DDLogLevelWarning;
     
     self.state |= DELETE_CONTACT_DONE;
     [self runOnDeleteContact:contactId];
+    [self onOperation];
 }
 
-- (void)onErrorWithOperationId:(int)operationId errorCode:(TLBaseServiceErrorCode)errorCode errorParameter:(NSString *)errorParameter {
+- (void)onErrorWithOperationId:(int)operationId errorCode:(TLBaseServiceErrorCode)errorCode errorParameter:(nullable NSString *)errorParameter {
     DDLogVerbose(@"%@ onErrorWithOperationId: %d errorCode: %d errorParameter: %@", LOG_TAG, operationId, errorCode, errorParameter);
     
     // Wait for reconnection

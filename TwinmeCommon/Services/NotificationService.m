@@ -1,5 +1,5 @@
 /*
- *  Copyright (c) 2017-2025 twinlife SA.
+ *  Copyright (c) 2017-2026 twinlife SA.
  *  SPDX-License-Identifier: AGPL-3.0-only
  *
  *  Contributors:
@@ -39,7 +39,7 @@ static const int MAX_NOTIFICATIONS = 64000;
 
 @interface NotificationService ()
 
-@property int64_t beforeTimestamp;
+@property (nonatomic) int64_t beforeTimestamp;
 
 - (void)onOperation;
 
@@ -47,9 +47,9 @@ static const int MAX_NOTIFICATIONS = 64000;
 
 - (void)onUpdateSpace:(nonnull TLSpace *)space;
 
-- (void)onAddNotification:(TLNotification *)notification;
+- (void)onAddNotification:(nonnull TLNotification *)notification;
 
-- (void)onAcknowledgeNotification:(TLNotification *)notification;
+- (void)onAcknowledgeNotification:(nonnull TLNotification *)notification;
 
 - (void)onDeleteNotificationsWithList:(nonnull NSArray<NSUUID *> *)list;
 
@@ -101,8 +101,11 @@ static const int MAX_NOTIFICATIONS = 64000;
     [(NotificationService *)self.service onAddNotification:notification];
 }
 
-- (void)onAcknowledgeNotificationWithRequestId:(int64_t)requestId notification:(TLNotification *)notification {
+- (void)onAcknowledgeNotificationWithRequestId:(int64_t)requestId notification:(nonnull TLNotification *)notification {
     DDLogVerbose(@"%@ onAcknowledgeNotificationWithRequestId: %lld notification: %@", LOG_TAG, requestId, notification);
+    
+    // We want to be notified when a notification is acknowledged even if we did not trigger it.
+    [self.service finishOperation:requestId];
     
     [(NotificationService *)self.service onAcknowledgeNotification:notification];
 }
@@ -119,13 +122,14 @@ static const int MAX_NOTIFICATIONS = 64000;
     [(NotificationService *)self.service onUpdatePendingNotifications:hasPendingNotifications];
 }
 
-- (void)onErrorWithRequestId:(int64_t)requestId errorCode:(TLBaseServiceErrorCode)errorCode errorParameter:(NSString *)errorParameter {
-    
+- (void)onErrorWithRequestId:(int64_t)requestId errorCode:(TLBaseServiceErrorCode)errorCode errorParameter:(nullable NSString *)errorParameter {
+    DDLogVerbose(@"%@ onErrorWithRequestId: %lld errorCode: %d errorParameter: %@", LOG_TAG, requestId, errorCode, errorParameter);
+
     int operationId = [self.service getOperation:requestId];
     if (!operationId) {
         return;
     }
-    
+
     [(NotificationService *)self.service onErrorWithOperationId:operationId errorCode:errorCode errorParameter:errorParameter];
     [self.service onOperation];
 }
@@ -178,7 +182,7 @@ static const int MAX_NOTIFICATIONS = 64000;
     [self.twinmeContext deleteWithNotification:notification];
 }
 
-- (void)getGroupMemberWithNotification:(nonnull TLNotification *)notification withBlock:(nullable void (^)(TLGroupMember *_Nonnull member, UIImage *_Nullable image))block {
+- (void)getGroupMemberWithNotification:(nonnull TLNotification *)notification withBlock:(nonnull void (^)(TLGroupMember *_Nonnull member, UIImage *_Nullable image))block {
     DDLogVerbose(@"%@ getGroupMemberWithNotification: %@", LOG_TAG, notification);
 
     TL_ASSERT_IS_A(self.twinmeContext, notification.subject, TLGroup, TLAssertionParameterSubject, nil);

@@ -1,5 +1,5 @@
 /*
- *  Copyright (c) 2019-2024 twinlife SA.
+ *  Copyright (c) 2019-2026 twinlife SA.
  *  SPDX-License-Identifier: AGPL-3.0-only
  *
  *  Contributors:
@@ -64,7 +64,7 @@ static const int MOVE_CONTACT_SPACE_DONE = 1 << 7;
 
 - (void)onOperation;
 
-- (void)onCreateImage:(TLBaseServiceErrorCode)errorCode imageId:(nonnull TLExportedImageId *)imageId;
+- (void)onCreateImage:(TLBaseServiceErrorCode)errorCode imageId:(nullable TLExportedImageId *)imageId;
 
 - (void)onCreateSpace:(nonnull TLSpace *)space;
 
@@ -113,7 +113,7 @@ static const int MOVE_CONTACT_SPACE_DONE = 1 << 7;
     [(CreateSpaceService *)self.service onCreateSpace:space];
 }
 
-- (void)onMoveToSpaceWithRequestId:(int64_t)requestId contact:(TLContact *)contact oldSpace:(TLSpace *)oldSpace {
+- (void)onMoveToSpaceWithRequestId:(int64_t)requestId contact:(nonnull TLContact *)contact oldSpace:(nonnull TLSpace *)oldSpace {
     DDLogVerbose(@"%@ onMoveToSpaceWithRequestId: %lld contact: %@ oldSpace: %@", LOG_TAG, requestId, contact, oldSpace);
     
     int operationId = [self.service getOperation:requestId];
@@ -124,7 +124,7 @@ static const int MOVE_CONTACT_SPACE_DONE = 1 << 7;
     [(CreateSpaceService *)self.service onMoveToSpace:contact oldSpace:oldSpace];
 }
 
-- (void)onMoveToSpaceWithRequestId:(int64_t)requestId group:(TLGroup *)group oldSpace:(TLSpace *)oldSpace {
+- (void)onMoveToSpaceWithRequestId:(int64_t)requestId group:(nonnull TLGroup *)group oldSpace:(nonnull TLSpace *)oldSpace {
     DDLogVerbose(@"%@ onMoveToSpaceWithRequestId: %lld group: %@ oldSpace: %@", LOG_TAG, requestId, group, oldSpace);
     
     int operationId = [self.service getOperation:requestId];
@@ -135,7 +135,7 @@ static const int MOVE_CONTACT_SPACE_DONE = 1 << 7;
     [(CreateSpaceService *)self.service onMoveToSpace:group oldSpace:oldSpace];
 }
 
-- (void)onCreateProfileWithRequestId:(int64_t)requestId profile:(TLProfile *)profile {
+- (void)onCreateProfileWithRequestId:(int64_t)requestId profile:(nonnull TLProfile *)profile {
     DDLogVerbose(@"%@ onCreateProfileWithRequestId: %lld profile: %@", LOG_TAG, requestId, profile);
     
     int operationId = [self.service getOperation:requestId];
@@ -181,7 +181,7 @@ static const int MOVE_CONTACT_SPACE_DONE = 1 << 7;
     self.avatar = avatar;
     self.largeAvatar = largeAvatar;
     self.spaceSettings = spaceSettings;
-    self.moveContacts = contacts;
+    self.moveContacts = [contacts mutableCopy];
     self.conversationBackgroundLightImage = conversationBackgroundLightImage;
     self.conversationBackgroundLightLargeImage = conversationBackgroundLightLargeImage;
     self.conversationBackgroundDarkImage = conversationBackgroundDarkImage;
@@ -242,8 +242,8 @@ static const int MOVE_CONTACT_SPACE_DONE = 1 << 7;
     [self onOperation];
 }
 
-- (void)onCreateImage:(TLBaseServiceErrorCode)errorCode imageId:(nonnull TLExportedImageId *)imageId {
-    DDLogVerbose(@"%@ onCreateImage: %@", LOG_TAG, imageId);
+- (void)onCreateImage:(TLBaseServiceErrorCode)errorCode imageId:(nullable TLExportedImageId *)imageId {
+    DDLogVerbose(@"%@ onCreateImage: %d imageId: %@", LOG_TAG, errorCode, imageId);
     
     self.state |= CREATE_IMAGE_DONE;
     
@@ -354,8 +354,13 @@ static const int MOVE_CONTACT_SPACE_DONE = 1 << 7;
                 DDLogVerbose(@"%@ moveToSpaceWithRequestId: %lld contact:%@ space:%@", LOG_TAG, requestId, self.currentMoveContact, self.space);
                 if ([(id)self.currentMoveContact isKindOfClass:[TLContact class]]) {
                     [self.twinmeContext moveToSpaceWithRequestId:requestId contact:(TLContact *)self.currentMoveContact space:self.space];
-                } else {
+                } else if ([(id)self.currentMoveContact isKindOfClass:[TLGroup class]]) {
                     [self.twinmeContext moveToSpaceWithRequestId:requestId group:(TLGroup *)self.currentMoveContact space:self.space];
+                } else {
+                    // Neither a contact nor a group: skip it and proceed with the next move.
+                    [self finishOperation:requestId];
+                    [self nextMoveContact];
+                    [self onOperation];
                 }
                 return;
             }
@@ -388,16 +393,17 @@ static const int MOVE_CONTACT_SPACE_DONE = 1 << 7;
         }
     }
     if (!self.currentMoveContact) {
-        self.currentMoveContact = nil;
-        
         self.state |= MOVE_CONTACT_SPACE | MOVE_CONTACT_SPACE_DONE;
-        dispatch_async(dispatch_get_main_queue(), ^{
-            [(id<CreateSpaceServiceDelegate>)self.delegate onCreateSpace:self.space];
-        });
+        TLSpace *space = self.space;
+        if (space) {
+            dispatch_async(dispatch_get_main_queue(), ^{
+                [(id<CreateSpaceServiceDelegate>)self.delegate onCreateSpace:space];
+            });
+        }
     }
 }
 
-- (void)onErrorWithOperationId:(int)operationId errorCode:(TLBaseServiceErrorCode)errorCode errorParameter:(NSString *)errorParameter {
+- (void)onErrorWithOperationId:(int)operationId errorCode:(TLBaseServiceErrorCode)errorCode errorParameter:(nullable NSString *)errorParameter {
     DDLogVerbose(@"%@ onErrorWithOperationId: %d errorCode: %d errorParameter: %@", LOG_TAG, operationId, errorCode, errorParameter);
     
     // Wait for reconnection

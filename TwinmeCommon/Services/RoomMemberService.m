@@ -77,15 +77,15 @@ static const int ddLogLevel = DDLogLevelWarning;
 
 - (void)onOperation;
 
-- (void)onGetRoomAdmin:(TLRoomCommandResult *)roomCommandResult;
+- (void)onGetRoomAdmin:(nonnull TLRoomCommandResult *)roomCommandResult;
 
-- (void)onGetRoomMembers:(TLRoomCommandResult *)roomCommandResult;
+- (void)onGetRoomMembers:(nonnull TLRoomCommandResult *)roomCommandResult;
 
-- (void)onSetRoomAdmin:(TLRoomCommandResult *)roomCommandResult;
+- (void)onSetRoomAdmin:(nonnull TLRoomCommandResult *)roomCommandResult;
 
-- (void)onRemoveRoomAdmin:(TLRoomCommandResult *)roomCommandResult;
+- (void)onRemoveRoomAdmin:(nonnull TLRoomCommandResult *)roomCommandResult;
 
-- (void)onRemoveMember:(TLRoomCommandResult *)roomCommandResult;
+- (void)onRemoveMember:(nonnull TLRoomCommandResult *)roomCommandResult;
 
 @end
 
@@ -137,9 +137,9 @@ static const int ddLogLevel = DDLogLevelWarning;
 
 @interface RoomMemberServiceConversationServiceDelegate : NSObject <TLConversationServiceDelegate>
 
-@property (weak) RoomMemberService *service;
+@property (weak, nullable) RoomMemberService *service;
 
-- (instancetype)initWithService:(RoomMemberService *)service;
+- (nonnull instancetype)initWithService:(nonnull RoomMemberService *)service;
 
 @end
 
@@ -152,9 +152,9 @@ static const int ddLogLevel = DDLogLevelWarning;
 
 @implementation RoomMemberServiceConversationServiceDelegate
 
-- (instancetype)initWithService:(RoomMemberService *)service {
+- (nonnull instancetype)initWithService:(nonnull RoomMemberService *)service {
     DDLogVerbose(@"%@ initWithService: %@", LOG_TAG, service);
-    
+
     self = [super init];
     if (self) {
         _service = service;
@@ -163,9 +163,9 @@ static const int ddLogLevel = DDLogLevelWarning;
 }
 
 - (void)onPopDescriptorWithRequestId:(int64_t)requestId conversation:(nonnull id <TLConversation>)conversation descriptor:(nonnull TLDescriptor *)descriptor {
-    DDLogVerbose(@"%@ onPopDescriptorWithRequestId: %lld conversation: %@ objectDescriptor: %@", LOG_TAG, requestId, conversation, descriptor);
-    
-    if ([descriptor getType] != TLDescriptorTypeTransientObjectDescriptor) {
+    DDLogVerbose(@"%@ onPopDescriptorWithRequestId: %lld conversation: %@ descriptor: %@", LOG_TAG, requestId, conversation, descriptor);
+
+    if ([descriptor getType] != TLDescriptorTypeTransientObjectDescriptor || ![descriptor isKindOfClass:[TLTransientObjectDescriptor class]]) {
         return;
     }
     
@@ -199,7 +199,13 @@ static const int ddLogLevel = DDLogLevelWarning;
 - (void)onErrorWithRequestId:(int64_t)requestId errorCode:(TLBaseServiceErrorCode)errorCode errorParameter:(nullable NSString *)errorParameter {
     DDLogVerbose(@"%@ onErrorWithRequestId: %lld errorCode: %d errorParameter: %@", LOG_TAG, requestId, errorCode, errorParameter);
     
-    [self.service finishOperation:requestId];
+    int operationId = [self.service getOperation:requestId];
+    if (!operationId) {
+        return;
+    }
+    
+    [self.service onErrorWithOperationId:operationId errorCode:errorCode errorParameter:errorParameter];
+    [self.service onOperation];
 }
 
 @end
@@ -296,9 +302,8 @@ static const int ddLogLevel = DDLogLevelWarning;
 - (void)onTwinlifeReady {
     DDLogVerbose(@"%@ onTwinlifeReady", LOG_TAG);
     
-    self.isTwinlifeReady = YES;
-    
     [[self.twinmeContext getConversationService] addDelegate:self.conversationServiceDelegate];
+    [super onTwinlifeReady];
 }
 
 - (void)dispose {
@@ -376,7 +381,7 @@ static const int ddLogLevel = DDLogLevelWarning;
             self.state |= GET_ROOM_MEMBER_AVATAR;
             
             [[self.twinmeContext getImageService] getImageWithImageId:[self.currentTwincodeOutbound avatarId] kind:TLImageServiceKindThumbnail withBlock:^(TLBaseServiceErrorCode errorCode, UIImage *image) {
-                [self onGetRoomMemberAvatar:self.currentTwincodeOutbound avatar:image];
+                [self onGetRoomMemberAvatar:self.currentTwincodeOutbound avatar:image ? image : [TLTwinmeAttributes DEFAULT_AVATAR]];
             }];
             return;
         }
@@ -393,7 +398,7 @@ static const int ddLogLevel = DDLogLevelWarning;
             self.state |= SET_ROOM_ADMINISTRATOR;
             
             int64_t requestId = [self newOperation:SET_ROOM_ADMINISTRATOR];
-            DDLogVerbose(@"%@ roomSetAdministratorWithRequestId: %lld contact: %@ memberTwincodeOutboundId: %@", LOG_TAG, requestId, self.room, self.adminMemberId);
+            DDLogVerbose(@"%@ roomSetRolesWithRequestId: %lld contact: %@ role: admin members: %@", LOG_TAG, requestId, self.room, self.adminMemberId);
             [self.twinmeContext roomSetRolesWithRequestId:requestId contact:self.room role:TL_ROOM_COMMAND_ROLE_ADMIN members:@[self.adminMemberId]];
             return;
         }
@@ -408,7 +413,7 @@ static const int ddLogLevel = DDLogLevelWarning;
             self.state |= REMOVE_ROOM_ADMINISTRATOR;
             
             int64_t requestId = [self newOperation:REMOVE_ROOM_ADMINISTRATOR];
-            DDLogVerbose(@"%@ roomSetAdministratorWithRequestId: %lld contact: %@ memberTwincodeOutboundId: %@", LOG_TAG, requestId, self.room, self.adminMemberId);
+            DDLogVerbose(@"%@ roomSetRolesWithRequestId: %lld contact: %@ role: member members: %@", LOG_TAG, requestId, self.room, self.adminMemberId);
             [self.twinmeContext roomSetRolesWithRequestId:requestId contact:self.room role:TL_ROOM_COMMAND_ROLE_MEMBER members:@[self.adminMemberId]];
             return;
         }
@@ -457,7 +462,7 @@ static const int ddLogLevel = DDLogLevelWarning;
     [self hideProgressIndicator];
 }
 
-- (void)onGetRoomAdmin:(TLRoomCommandResult *)roomCommandResult{
+- (void)onGetRoomAdmin:(nonnull TLRoomCommandResult *)roomCommandResult {
     DDLogVerbose(@"%@ onGetRoomAdmin: %@", LOG_TAG, roomCommandResult);
     
     self.state |= GET_ROOM_ADMIN_DONE;
@@ -485,7 +490,7 @@ static const int ddLogLevel = DDLogLevelWarning;
     [self onOperation];
 }
 
-- (void)onGetRoomMembers:(TLRoomCommandResult *)roomCommandResult{
+- (void)onGetRoomMembers:(nonnull TLRoomCommandResult *)roomCommandResult {
     DDLogVerbose(@"%@ onGetRoomMembers: %@", LOG_TAG, roomCommandResult);
     
     self.state |= GET_ROOM_MEMBERS_DONE;
@@ -499,7 +504,7 @@ static const int ddLogLevel = DDLogLevelWarning;
     [self onOperation];
 }
 
-- (void)onGetRoomMember:(TLTwincodeOutbound *)twincodeOutbound {
+- (void)onGetRoomMember:(nullable TLTwincodeOutbound *)twincodeOutbound {
     DDLogVerbose(@"%@ onGetRoomMember: %@", LOG_TAG, twincodeOutbound);
     
     self.state |= GET_ROOM_MEMBER_DONE;
@@ -558,12 +563,15 @@ static const int ddLogLevel = DDLogLevelWarning;
         }
     }
     
-    if (self.adminIds.count == 0) {
-        self.getAdminsDone = YES;
-    }
-    
+    self.getAdminsDone = YES;
+
     self.currentRoomMemberId = nil;
     self.state |= GET_ROOM_MEMBER | GET_ROOM_MEMBER_DONE;
+    if (self.roomAdmins.count == 0 && !self.roomMembers) {
+        // No admin avatar to fetch: get the room members now.
+        self.work |= GET_ROOM_MEMBERS;
+        self.state &= ~(GET_ROOM_MEMBERS | GET_ROOM_MEMBERS_DONE);
+    }
     if (self.delegate) {
         // Make a copy of the list of room members because `nextRoomMemberAvatar` iteration will
         // remove entries while it fetches avatars.
@@ -576,8 +584,8 @@ static const int ddLogLevel = DDLogLevelWarning;
     }
 }
 
-- (void)onGetRoomMemberAvatar:(TLTwincodeOutbound *)twincodeOutbound avatar:(UIImage *)avatar {
-    DDLogVerbose(@"%@ onGetRoomMember: %@ avatar: %@", LOG_TAG, twincodeOutbound, avatar);
+- (void)onGetRoomMemberAvatar:(nonnull TLTwincodeOutbound *)twincodeOutbound avatar:(nonnull UIImage *)avatar {
+    DDLogVerbose(@"%@ onGetRoomMemberAvatar: %@ avatar: %@", LOG_TAG, twincodeOutbound, avatar);
     
     self.state |= GET_ROOM_MEMBER_AVATAR_DONE;
     if (self.delegate) {
@@ -633,7 +641,7 @@ static const int ddLogLevel = DDLogLevelWarning;
     self.state |= GET_ROOM_MEMBER_AVATAR | GET_ROOM_MEMBER_AVATAR_DONE;
 }
 
-- (void)onSetRoomAdmin:(TLRoomCommandResult *)roomCommandResult {
+- (void)onSetRoomAdmin:(nonnull TLRoomCommandResult *)roomCommandResult {
     DDLogVerbose(@"%@ onSetRoomAdmin: %@", LOG_TAG, roomCommandResult);
     
     self.state |= SET_ROOM_ADMINISTRATOR_DONE;
@@ -649,7 +657,7 @@ static const int ddLogLevel = DDLogLevelWarning;
     [self onOperation];
 }
 
-- (void)onRemoveRoomAdmin:(TLRoomCommandResult *)roomCommandResult {
+- (void)onRemoveRoomAdmin:(nonnull TLRoomCommandResult *)roomCommandResult {
     DDLogVerbose(@"%@ onRemoveRoomAdmin: %@", LOG_TAG, roomCommandResult);
     
     self.state |= REMOVE_ROOM_ADMINISTRATOR_DONE;
@@ -665,7 +673,7 @@ static const int ddLogLevel = DDLogLevelWarning;
     [self onOperation];
 }
 
-- (void)onRemoveMember:(TLRoomCommandResult *)roomCommandResult {
+- (void)onRemoveMember:(nonnull TLRoomCommandResult *)roomCommandResult {
     DDLogVerbose(@"%@ onRemoveMember: %@", LOG_TAG, roomCommandResult);
     
     self.state |= REMOVE_MEMBER_DONE;

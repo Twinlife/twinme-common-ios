@@ -42,8 +42,8 @@ static const int CREATE_PROFILE = 1 << 8;
 static const int CREATE_PROFILE_DONE = 1 << 9;
 static const int GET_IDENTITY_AVATAR = 1 << 10;
 static const int GET_IDENTITY_AVATAR_DONE = 1 << 11;
-static const int UPDATE_ORGANIZER = 1 << 13;
-static const int UPDATE_ORGANIZER_DONE = 1 << 14;
+static const int UPDATE_ORGANIZER = 1 << 12;
+static const int UPDATE_ORGANIZER_DONE = 1 << 13;
 
 //
 // Interface: EditIdentityService ()
@@ -71,7 +71,7 @@ static const int UPDATE_ORGANIZER_DONE = 1 << 14;
 
 - (void)onSetCurrentSpace:(nonnull TLSpace *)space;
 
-- (void)onUpdateSpace:(TLSpace *)space;
+- (void)onUpdateSpace:(nonnull TLSpace *)space;
 
 - (void)onCreateProfile:(nonnull TLProfile *)profile;
 
@@ -126,7 +126,7 @@ static const int UPDATE_ORGANIZER_DONE = 1 << 14;
     [(EditIdentityService *)self.service onCreateProfile:profile];
 }
 
-- (void)onSetCurrentSpaceWithRequestId:(int64_t)requestId space:(TLSpace *)space {
+- (void)onSetCurrentSpaceWithRequestId:(int64_t)requestId space:(nonnull TLSpace *)space {
     DDLogVerbose(@"%@ onSetCurrentSpaceWithRequestId: %lld space: %@", LOG_TAG, requestId, space);
     
     [self.service finishOperation:requestId];
@@ -134,7 +134,7 @@ static const int UPDATE_ORGANIZER_DONE = 1 << 14;
     [(EditIdentityService *)self.service onSetCurrentSpace:space];
 }
 
-- (void)onUpdateSpaceWithRequestId:(int64_t)requestId space:(TLSpace *)space {
+- (void)onUpdateSpaceWithRequestId:(int64_t)requestId space:(nonnull TLSpace *)space {
     DDLogVerbose(@"%@ onUpdateSpaceWithRequestId: %lld space: %@", LOG_TAG, requestId, space);
     
     [(EditIdentityService *)self.service onUpdateSpace:space];
@@ -143,10 +143,15 @@ static const int UPDATE_ORGANIZER_DONE = 1 << 14;
 - (void)onUpdateProfileWithRequestId:(int64_t)requestId profile:(nonnull TLProfile *)profile {
     DDLogVerbose(@"%@ onUpdateProfileWithRequestId: %lld profile: %@", LOG_TAG, requestId, profile);
     
+    int operationId = [self.service getOperation:requestId];
+    if (!operationId) {
+        return;
+    }
+    
     [(EditIdentityService *)self.service onUpdateProfile:profile];
 }
 
-- (void)onUpdateContactWithRequestId:(int64_t)requestId contact:(TLContact *)contact {
+- (void)onUpdateContactWithRequestId:(int64_t)requestId contact:(nonnull TLContact *)contact {
     DDLogVerbose(@"%@ onUpdateContactWithRequestId: %lld contact: %@", LOG_TAG, requestId, contact);
     
     int operationId = [self.service getOperation:requestId];
@@ -157,7 +162,7 @@ static const int UPDATE_ORGANIZER_DONE = 1 << 14;
     [(EditIdentityService *)self.service onUpdateContact:contact];
 }
 
-- (void)onUpdateCallReceiverWithRequestId:(int64_t)requestId callReceiver:(TLCallReceiver *)callReceiver {
+- (void)onUpdateCallReceiverWithRequestId:(int64_t)requestId callReceiver:(nonnull TLCallReceiver *)callReceiver {
     DDLogVerbose(@"%@ onUpdateCallReceiverWithRequestId: %lld callReceiver: %@", LOG_TAG, requestId, callReceiver);
     
     int operationId = [self.service getOperation:requestId];
@@ -168,7 +173,7 @@ static const int UPDATE_ORGANIZER_DONE = 1 << 14;
     [(EditIdentityService *)self.service onUpdateCallReceiver:callReceiver];
 }
 
-- (void)onUpdateGroupWithRequestId:(int64_t)requestId group:(TLGroup *)group {
+- (void)onUpdateGroupWithRequestId:(int64_t)requestId group:(nonnull TLGroup *)group {
     DDLogVerbose(@"%@ onUpdateGroupWithRequestId: %lld group: %@", LOG_TAG, requestId, group);
     
     int operationId = [self.service getOperation:requestId];
@@ -262,7 +267,7 @@ static const int UPDATE_ORGANIZER_DONE = 1 << 14;
 }
 
 - (void)createProfile:(nonnull NSString *)identityName identityDescription:(nullable NSString *)identityDescription identityAvatar:(nonnull UIImage *)identityAvatar identityLargeAvatar:(nullable UIImage *)identityLargeAvatar space:(nonnull TLSpace *)space {
-    DDLogVerbose(@"%@ createProfile: %@ identityAvatar: %@ identityDescription: %@ identityLargeAvatar: %@ space: %@", LOG_TAG, identityName, identityDescription, identityAvatar, identityLargeAvatar, space);
+    DDLogVerbose(@"%@ createProfile: %@ identityDescription: %@ identityAvatar: %@ identityLargeAvatar: %@ space: %@", LOG_TAG, identityName, identityDescription, identityAvatar, identityLargeAvatar, space);
     
     self.name = identityName;
     self.identityDescription = identityDescription;
@@ -364,7 +369,7 @@ static const int UPDATE_ORGANIZER_DONE = 1 << 14;
             int64_t requestId = [self newOperation:CREATE_PROFILE];
             DDLogVerbose(@"%@ createProfileWithRequestId: %lld name:%@ avatar:%@ space:%@", LOG_TAG, requestId, self.name, self.avatar, self.space);
             
-            [self.twinmeContext createProfileWithRequestId:requestId name:self.name avatar:self.avatar largeAvatar:self.largeAvatar description:nil capabilities:nil space:self.space];
+            [self.twinmeContext createProfileWithRequestId:requestId name:self.name avatar:self.avatar largeAvatar:self.largeAvatar description:self.identityDescription capabilities:nil space:self.space];
             return;
         }
         
@@ -428,7 +433,7 @@ static const int UPDATE_ORGANIZER_DONE = 1 << 14;
             self.state |= UPDATE_ORGANIZER;
             
             int64_t requestId = [self newOperation:UPDATE_ORGANIZER];
-            DDLogVerbose(@"%@ updateContactWithRequestId: %lld contact: %@ contactName: %@ identityName: %@ identityAvatar: %@", LOG_TAG, requestId, self.contact, self.contact.name, self.name, self.avatar);
+            DDLogVerbose(@"%@ updateOrganizerWithRequestId: %lld callReceiver: %@ identityName: %@ identityAvatar: %@", LOG_TAG, requestId, self.callReceiver, self.name, self.avatar);
 
             [self.twinmeContext updateOrganizerWithRequestId:requestId callReceiver:self.callReceiver identityName:self.name identityDescription:self.identityDescription avatar:self.avatar largeAvatar:self.largeAvatar];
             return;
@@ -455,10 +460,11 @@ static const int UPDATE_ORGANIZER_DONE = 1 << 14;
         }
     }
     
-    if ((self.work & GET_IDENTITY_AVATAR) != 0) {
+    // Get the identity large image if we can.
+    if (self.avatarId && (self.work & GET_IDENTITY_AVATAR) != 0) {
         if ((self.state & GET_IDENTITY_AVATAR) == 0) {
             self.state |= GET_IDENTITY_AVATAR;
-            
+
             TLImageService *imageService = [self.twinmeContext getImageService];
             [imageService getImageWithImageId:self.avatarId kind:TLImageServiceKindLarge withBlock:^(TLBaseServiceErrorCode status, UIImage *image) {
                 self.state |= GET_IDENTITY_AVATAR_DONE;
@@ -498,7 +504,7 @@ static const int UPDATE_ORGANIZER_DONE = 1 << 14;
     [self onOperation];
 }
 
-- (void)onUpdateProfile:(TLProfile *)profile {
+- (void)onUpdateProfile:(nonnull TLProfile *)profile {
     DDLogVerbose(@"%@ onUpdateProfile: %@", LOG_TAG, profile);
     
     self.state |= UPDATE_PROFILE_DONE;
@@ -511,19 +517,19 @@ static const int UPDATE_ORGANIZER_DONE = 1 << 14;
     [self onOperation];
 }
 
-- (void)onSetCurrentSpace:(TLSpace *)space {
+- (void)onSetCurrentSpace:(nonnull TLSpace *)space {
     DDLogVerbose(@"%@ onSetCurrentSpace: %@", LOG_TAG, space);
     
     [self runOnSetCurrentSpace:space];
 }
 
-- (void)onUpdateSpace:(TLSpace *)space {
-    DDLogVerbose(@"%@ onSetCurrentSpace: %@", LOG_TAG, space);
+- (void)onUpdateSpace:(nonnull TLSpace *)space {
+    DDLogVerbose(@"%@ onUpdateSpace: %@", LOG_TAG, space);
     
     [self runOnUpdateSpace:space];
 }
 
-- (void)onUpdateContact:(TLContact *)contact {
+- (void)onUpdateContact:(nonnull TLContact *)contact {
     DDLogVerbose(@"%@ onUpdateContact: %@", LOG_TAG, contact);
     
     self.state |= UPDATE_CONTACT_DONE;
@@ -531,7 +537,7 @@ static const int UPDATE_ORGANIZER_DONE = 1 << 14;
     [self onOperation];
 }
 
-- (void)onUpdateGroup:(TLGroup *)group {
+- (void)onUpdateGroup:(nonnull TLGroup *)group {
     DDLogVerbose(@"%@ onUpdateGroup: %@", LOG_TAG, group);
     
     self.state |= UPDATE_GROUP_DONE;
@@ -539,29 +545,33 @@ static const int UPDATE_ORGANIZER_DONE = 1 << 14;
     [self onOperation];
 }
 
-- (void)onUpdateCallReceiver:(TLCallReceiver *)callReceiver {
+- (void)onUpdateCallReceiver:(nonnull TLCallReceiver *)callReceiver {
     DDLogVerbose(@"%@ onUpdateCallReceiver: %@", LOG_TAG, callReceiver);
     
-    self.state |= UPDATE_ORGANIZER;
+    self.state |= UPDATE_ORGANIZER_DONE;
     
     if (self.delegate) {
-        [(id<EditIdentityServiceDelegate>)self.delegate onUpdateCallReceiver:callReceiver];
+        dispatch_async(dispatch_get_main_queue(), ^{
+            [(id<EditIdentityServiceDelegate>)self.delegate onUpdateCallReceiver:callReceiver];
+        });
     }
     [self onOperation];
 }
 
-- (void)onDeleteProfile:(NSUUID *)profileId {
+- (void)onDeleteProfile:(nonnull NSUUID *)profileId {
     DDLogVerbose(@"%@ onDeleteProfile: %@", LOG_TAG, profileId);
     
     self.state |= DELETE_PROFILE_DONE;
     
     if (self.delegate) {
-        [(id<EditIdentityServiceDelegate>)self.delegate onDeleteProfile:profileId];
+        dispatch_async(dispatch_get_main_queue(), ^{
+            [(id<EditIdentityServiceDelegate>)self.delegate onDeleteProfile:profileId];
+        });
     }
     [self onOperation];
 }
 
-- (void)onErrorWithOperationId:(int)operationId errorCode:(TLBaseServiceErrorCode)errorCode errorParameter:(NSString *)errorParameter {
+- (void)onErrorWithOperationId:(int)operationId errorCode:(TLBaseServiceErrorCode)errorCode errorParameter:(nullable NSString *)errorParameter {
     DDLogVerbose(@"%@ onErrorWithOperationId: %d errorCode: %i errorParameter: %@", LOG_TAG, operationId, errorCode, errorParameter);
     
     // Wait for reconnection
@@ -572,11 +582,14 @@ static const int UPDATE_ORGANIZER_DONE = 1 << 14;
     
     if (errorCode == TLBaseServiceErrorCodeItemNotFound || errorCode == TLBaseServiceErrorCodeExpired) {
         switch (operationId) {
-            case UPDATE_PROFILE:
+            case UPDATE_PROFILE: {
                 self.state |= UPDATE_PROFILE_DONE;
                 
-                [(id<EditIdentityServiceDelegate>)self.delegate onUpdateProfile:self.profile];
+                dispatch_async(dispatch_get_main_queue(), ^{
+                    [(id<EditIdentityServiceDelegate>)self.delegate onUpdateProfile:self.profile];
+                });
                 return;
+            }
                 
             case UPDATE_CONTACT:
                 self.state |= UPDATE_CONTACT_DONE;

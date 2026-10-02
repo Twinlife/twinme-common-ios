@@ -1384,24 +1384,8 @@ TL_CREATE_ASSERT_POINT(CALLKIT_RESET, 4109);
         [self.cxProvider reportNewIncomingCallWithUUID:call.callKitUUID update:callUpdate completion:^(NSError * _Nullable error) {
             if (weakSelf) {
                 __strong CallService *strongSelf = weakSelf;
-                if (error) {
-                    if (error.code == CXErrorCodeIncomingCallErrorCallUUIDAlreadyExists) {
-                        [self.cxProvider reportCallWithUUID:call.callKitUUID updated:callUpdate];
-                    }
-                    // We may call reportNewIncomingCallWithUUID() two times for the same call.
-                    // The DoNotDisturb may block the call.  The call is still processed so that
-                    // it appears in the missed calls.
-                    if (error.code != CXErrorCodeIncomingCallErrorCallUUIDAlreadyExists && error.code != CXErrorCodeIncomingCallErrorFilteredByBlockList && error.code != CXErrorCodeIncomingCallErrorFilteredByDoNotDisturb) {
-                        NSLog(@"reportNewIncomingCallWithUUID error: %@ pushKit: %d", error, fromPushKit);
-                        TL_ASSERTION(self.twinmeContext, [CallsAssertPoint CALLKIT_START_ERROR], [TLAssertValue initWithPeerConnectionId:peerConnectionId], [TLAssertValue initWithNSError:error], nil);
-                        // [strongSelf terminateCallWithTerminateReason:TLPeerConnectionServiceTerminateReasonDecline];
-                    }
-                } else if (strongSelf) {
-                    DDLogVerbose(@"%@ completion: reportNewIncomingCallWithUUID: %@", LOG_TAG, peerConnectionId);
-                    
-                    long callCount = 1;
-                    [[strongSelf.twinmeContext getJobService] reportActiveVoIPWithCallCount:callCount fetchCompletionHandler:nil];
-                }
+
+                [strongSelf onReportNewIncomingCallWithCall:call connection:connection callUpdate:callUpdate error:error];
             }
         }];
     } else if (!callIsKnown) {
@@ -1464,13 +1448,49 @@ TL_CREATE_ASSERT_POINT(CALLKIT_RESET, 4109);
                 [mainViewController.selectedViewController pushViewController:callViewController animated:NO];
             });
         }
+
+        [self onOperationWithCallState:call];
+        if (connection) {
+            [self onOperationWithConnection:connection];
+        }
     }
     call.identityAvatar = [[self.twinmeContext getImageService] getCachedImageWithImageId:originator.identityAvatarId kind:TLImageServiceKindThumbnail];
+}
 
+- (void)onReportNewIncomingCallWithCall:(nonnull CallState *)call connection:(nullable CallConnection *)connection callUpdate:(nonnull CXCallUpdate *)callUpdate error:(nullable NSError *)error {
+    DDLogVerbose(@"%@ onReportNewIncomingCallWithCall: %@ connection: %@ callUpdate:%@ error: %@", LOG_TAG, call, connection, callUpdate, error);
+
+    if (error) {
+        // We may call reportNewIncomingCallWithUUID() two times for the same call.
+        if (error.code == CXErrorCodeIncomingCallErrorCallUUIDAlreadyExists) {
+            [self.cxProvider reportCallWithUUID:call.callKitUUID updated:callUpdate];
+        
+        } else {
+            // If the call is filtered (blocked, parental control, display time limit in application),
+            // reject the call with Busy.  We must not do the finishCallKit().  We handle every error in
+            // the same way:
+            // - CXErrorCodeIncomingCallErrorFilteredByBlockList
+            // - CXErrorCodeIncomingCallErrorFilteredByDoNotDisturb
+            // - CXErrorCodeIncomingCallErrorFilteredDuringRestrictedSharingMode
+            // - CXErrorCodeIncomingCallErrorCallIsProtected
+            // - CXErrorCodeIncomingCallErrorFilteredBySensitiveParticipants
+            [call markCallFilteredByCallKit];
+
+            // Give 5s to let us connect to the signaling server and terminate with Busy.
+            dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 5000L * NSEC_PER_MSEC), self.twinmeContext.twinlife.twinlifeQueue, ^() {
+                [self terminateCallWithCall:call terminateReason:TLPeerConnectionServiceTerminateReasonBusy];
+            });
+            return;
+        }
+    }
+    
     [self onOperationWithCallState:call];
     if (connection) {
         [self onOperationWithConnection:connection];
     }
+
+    long callCount = [self getCallCount];
+    [[self.twinmeContext getJobService] reportActiveVoIPWithCallCount:callCount fetchCompletionHandler:nil];
 }
 
 - (void)onTransferRequestWithConnectionId:(nonnull NSUUID *)peerConnectionId originator:(id<TLOriginator>)originator {
@@ -1913,12 +1933,14 @@ TL_CREATE_ASSERT_POINT(CALLKIT_RESET, 4109);
 
     NSArray<CallConnection *> *connections;
     CallState *holdCall;
+    BOOL callFiltered;
     @synchronized (self) {
         holdCall = self.holdCall;
         if (call.terminateReason == TLPeerConnectionServiceTerminateReasonUnknown) {
             call.terminateReason = terminateReason;
         }
-        if ([call isDoneOperation:CALLKIT_DONE] && self.cxCallController) {
+        callFiltered = [call isDoneOperation:CALL_FILTERED];
+        if ([call isDoneOperation:CALLKIT_DONE] && !callFiltered && self.cxCallController) {
             connections = nil;
         } else {
             connections = [call getConnections];
@@ -1949,6 +1971,12 @@ TL_CREATE_ASSERT_POINT(CALLKIT_RESET, 4109);
 
                 [self onTerminatePeerConnectionWithConnection:connection terminateReason:terminateReason];
             }
+        }
+
+        // Notify the job service for final shutdown if necessary.
+        if (connections.count == 0) {
+            long callCount = [self getCallCount];
+            [[self.twinmeContext getJobService] reportActiveVoIPWithCallCount:callCount fetchCompletionHandler:nil];
         }
     } else if (![call isDoneOperation:FINISH_CALLKIT]) {
         CXEndCallAction *endCallAction = [[CXEndCallAction alloc] initWithCallUUID:call.callKitUUID];
@@ -2256,6 +2284,11 @@ TL_CREATE_ASSERT_POINT(CALLKIT_RESET, 4109);
     NSUUID *peerTwincodeOutboundId = originator.peerTwincodeOutboundId;
     NSUUID *twincodeInboundId = originator.twincodeInboundId;
     if (!twincodeInboundId || (![originator isKindOfClass:[TLCallReceiver class]] && !peerTwincodeOutboundId)) {
+        return;
+    }
+
+    // If the call is filtered by CallKit, do not create the call descriptor..
+    if ([call isDoneOperation:CALL_FILTERED]) {
         return;
     }
 
@@ -3011,8 +3044,9 @@ TL_CREATE_ASSERT_POINT(CALLKIT_RESET, 4109);
     CallState *call = connection.call;
     CallStatus callStatus = [connection status];
     BOOL onHold = CALL_IS_ON_HOLD(call.status);
+    BOOL callFiltered = [call isDoneOperation:CALL_FILTERED];
 
-    if (CALL_IS_INCOMING(callStatus) && !CALL_IS_ACTIVE(callStatus) && terminateReason != TLPeerConnectionServiceTerminateReasonDecline && terminateReason != TLPeerConnectionServiceTerminateReasonTransferDone) {
+    if (!callFiltered && CALL_IS_INCOMING(callStatus) && !CALL_IS_ACTIVE(callStatus) && terminateReason != TLPeerConnectionServiceTerminateReasonDecline && terminateReason != TLPeerConnectionServiceTerminateReasonTransferDone) {
         [self.notificationCenter missedCallNotificationWithOriginator:call.originator video:CALL_IS_VIDEO(callStatus)];
         // Ask an immediate refresh of the notification badge because we are going to be suspended by iOS after this call.
         [self.twinmeContext immediateRefreshNotifications];
@@ -3058,9 +3092,13 @@ TL_CREATE_ASSERT_POINT(CALLKIT_RESET, 4109);
 
     // Update the call descriptor to record the terminate reason.
     if (callDescriptor && twincodeOutboundId) {
-        int64_t requestId = [self newOperationWithCallState:call operationId:TERMINATE_CALL];
-        
-        [[self.twinmeContext getConversationService] terminateCallWithRequestId:requestId twincodeOutboundId:twincodeOutboundId descriptorId:callDescriptor terminateReason:terminateReason];
+        if (!callFiltered) {
+            int64_t requestId = [self newOperationWithCallState:call operationId:TERMINATE_CALL];
+            [[self.twinmeContext getConversationService] terminateCallWithRequestId:requestId twincodeOutboundId:twincodeOutboundId descriptorId:callDescriptor terminateReason:terminateReason];
+        } else {
+            int64_t requestId = [self.twinmeContext newRequestId];
+            [[self.twinmeContext getConversationService] deleteDescriptorWithRequestId:requestId descriptorId:callDescriptor];
+        }
     }
     
     // Cancel the system notification.
@@ -3596,7 +3634,7 @@ TL_CREATE_ASSERT_POINT(CALLKIT_RESET, 4109);
     @synchronized (self) {
         terminateReason = call.terminateReason;
         if (call) {
-            isCallKitCall = [call isDoneOperation:CALLKIT_DONE];
+            isCallKitCall = [call isDoneOperation:CALLKIT_DONE] && ![call isDoneOperation:CALL_FILTERED];
         } else {
             isCallKitCall = NO;
         }

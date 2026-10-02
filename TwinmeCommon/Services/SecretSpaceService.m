@@ -1,5 +1,5 @@
 /*
- *  Copyright (c) 2021-2024 twinlife SA.
+ *  Copyright (c) 2021-2026 twinlife SA.
  *  SPDX-License-Identifier: AGPL-3.0-only
  *
  *  Contributors:
@@ -22,7 +22,7 @@ static const int ddLogLevel = DDLogLevelVerbose;
 static const int ddLogLevel = DDLogLevelWarning;
 #endif
 
-static const int SET_CURRENT_SPACE = 1;
+static const int SET_CURRENT_SPACE = 1 << 0;
 static const int SET_CURRENT_SPACE_DONE = 1 << 1;
 
 //
@@ -66,8 +66,10 @@ static const int SET_CURRENT_SPACE_DONE = 1 << 1;
     return self;
 }
 
-- (void)onSetCurrentSpaceWithRequestId:(int64_t)requestId space:(TLSpace *)space {
+- (void)onSetCurrentSpaceWithRequestId:(int64_t)requestId space:(nonnull TLSpace *)space {
     DDLogVerbose(@"%@ onSetCurrentSpaceWithRequestId: %lld space: %@", LOG_TAG, requestId, space);
+    
+    [self.service finishOperation:requestId];
     
     [(SecretSpaceService *)self.service onSetCurrentSpace:space];
 }
@@ -116,7 +118,7 @@ static const int SET_CURRENT_SPACE_DONE = 1 << 1;
 }
 
 - (void)setCurrentSpace:(nonnull TLSpace *)space {
-    DDLogVerbose(@"%@ setCuurentSpace: %@", LOG_TAG, space);
+    DDLogVerbose(@"%@ setCurrentSpace: %@", LOG_TAG, space);
     
     int64_t requestId = [self newOperation:SET_CURRENT_SPACE];
     [self showProgressIndicator];

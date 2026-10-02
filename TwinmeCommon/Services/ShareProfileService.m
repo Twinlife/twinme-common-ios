@@ -1,5 +1,5 @@
 /*
- *  Copyright (c) 2020-2024 twinlife SA.
+ *  Copyright (c) 2020-2026 twinlife SA.
  *  SPDX-License-Identifier: AGPL-3.0-only
  *
  *  Contributors:
@@ -51,7 +51,7 @@ static const int GET_INVITATION_LINK_DONE = 1 << 13;
 
 - (void)onGetCurrentSpace:(nullable TLSpace *)space;
 
-- (void)onChangeProfileTwincode:(TLBaseServiceErrorCode)errorCode profile:(TLProfile *)profile;
+- (void)onChangeProfileTwincode:(TLBaseServiceErrorCode)errorCode profile:(nullable TLProfile *)profile;
 
 - (void)onCreateContact:(nonnull TLContact *)contact;
 
@@ -152,6 +152,8 @@ static const int GET_INVITATION_LINK_DONE = 1 << 13;
             self.state &= ~CREATE_PRIVATE_KEY;
         }
     }
+
+    [super onTwinlifeOnline];
 }
 
 - (void)onOperation {
@@ -231,7 +233,7 @@ static const int GET_INVITATION_LINK_DONE = 1 << 13;
 }
 
 - (void)onGetCurrentSpace:(nullable TLSpace *)space {
-    DDLogVerbose(@"%@ onSetCurrentSpace: %@", LOG_TAG, space);
+    DDLogVerbose(@"%@ onGetCurrentSpace: %@", LOG_TAG, space);
     
     self.state |= GET_CURRENT_SPACE_DONE;
     
@@ -265,8 +267,8 @@ static const int GET_INVITATION_LINK_DONE = 1 << 13;
     });
 }
 
-- (void)onChangeProfileTwincode:(TLBaseServiceErrorCode)errorCode profile:(TLProfile *)profile {
-    DDLogVerbose(@"%@ onChangeProfileTwincode: %@", LOG_TAG, profile);
+- (void)onChangeProfileTwincode:(TLBaseServiceErrorCode)errorCode profile:(nullable TLProfile *)profile {
+    DDLogVerbose(@"%@ onChangeProfileTwincode: %d profile: %@", LOG_TAG, errorCode, profile);
     
     if (errorCode == TLBaseServiceErrorCodeTwinlifeOffline) {
         self.restarted = YES;

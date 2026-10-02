@@ -96,7 +96,7 @@ static const int GET_SUBSCRIPTION_IMAGE_DONE = 1 << 7;
 
 @implementation SplashService
 
-- (instancetype)initWithTwinmeContext:(TLTwinmeContext *)twinmeContext subscriptionTwincodeId:(nullable NSUUID *)subscriptionTwincodeId delegate:(id<SplashServiceDelegate>)delegate {
+- (nonnull instancetype)initWithTwinmeContext:(nonnull TLTwinmeContext *)twinmeContext subscriptionTwincodeId:(nullable NSUUID *)subscriptionTwincodeId delegate:(nonnull id<SplashServiceDelegate>)delegate {
     DDLogVerbose(@"%@ initWithTwinmeContext: %@ subscriptionTwincodeId: %@ delegate: %@", LOG_TAG, twinmeContext, subscriptionTwincodeId, delegate);
     
     self = [super initWithTwinmeContext:twinmeContext tag:LOG_TAG delegate:delegate];
@@ -166,6 +166,8 @@ static const int GET_SUBSCRIPTION_IMAGE_DONE = 1 << 7;
             self.state &= ~GET_SUBSCRIPTION_IMAGE;
         }
     }
+
+    [super onTwinlifeOnline];
 }
 
 - (void)dispose {
@@ -231,7 +233,7 @@ static const int GET_SUBSCRIPTION_IMAGE_DONE = 1 << 7;
     }
     
     //
-    // Step 23: Optional step to get the subscription image from the server.
+    // Step 3: Optional step to get the subscription image from the server.
     //
     if (self.subscriptionImageId) {
         if ((self.state & GET_SUBSCRIPTION_IMAGE) == 0) {
@@ -280,7 +282,7 @@ static const int GET_SUBSCRIPTION_IMAGE_DONE = 1 << 7;
     self.timer = nil;
     if (![self.twinmeContext isConnected]) {
         dispatch_async(dispatch_get_main_queue(), ^{
-            if (self.delegate) {
+            if ([(id)self.delegate respondsToSelector:@selector(onConnectionStatusChange:)]) {
                 [self.delegate onConnectionStatusChange:[self.twinmeContext connectionStatus]];
             }
         });

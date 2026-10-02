@@ -1,5 +1,5 @@
 /*
- *  Copyright (c) 2018-2024 twinlife SA.
+ *  Copyright (c) 2018-2026 twinlife SA.
  *  SPDX-License-Identifier: AGPL-3.0-only
  *
  *  Contributors:
@@ -38,7 +38,7 @@
 
 - (void)onDeleteGroup:(nonnull NSUUID *)groupId;
 
-- (void)onGetContacts:(nonnull NSArray *)contacts;
+- (void)onGetContacts:(nonnull NSArray<TLContact *> *)contacts;
 
 - (void)onGetContact:(nonnull TLContact *)contact;
 

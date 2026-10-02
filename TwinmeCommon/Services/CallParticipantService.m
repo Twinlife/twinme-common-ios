@@ -1,5 +1,5 @@
 /*
- *  Copyright (c) 2022-2024 twinlife SA.
+ *  Copyright (c) 2022-2026 twinlife SA.
  *  SPDX-License-Identifier: AGPL-3.0-only
  *
  *  Contributors:
@@ -50,7 +50,7 @@ static const int FIND_CONTACTS_DONE = 1 << 3;
 
 @interface CallParticipantServiceTwinmeContextDelegate : AbstractTwinmeContextDelegate
 
-- (instancetype)initWithService:(CallParticipantService *)service;
+- (nonnull instancetype)initWithService:(nonnull CallParticipantService *)service;
 
 @end
 
@@ -63,15 +63,16 @@ static const int FIND_CONTACTS_DONE = 1 << 3;
 
 @implementation CallParticipantServiceTwinmeContextDelegate
 
-- (instancetype)initWithService:(CallParticipantService *)service {
+- (nonnull instancetype)initWithService:(nonnull CallParticipantService *)service {
     DDLogVerbose(@"%@ initWithService: %@", LOG_TAG, service);
     
     self = [super initWithService:service];
     return self;
 }
 
-- (void)onErrorWithRequestId:(int64_t)requestId errorCode:(TLBaseServiceErrorCode)errorcode errorParameter:(NSString *)errorParameter {
-    
+- (void)onErrorWithRequestId:(int64_t)requestId errorCode:(TLBaseServiceErrorCode)errorcode errorParameter:(nullable NSString *)errorParameter {
+    DDLogVerbose(@"%@ onErrorWithRequestId: %lld errorCode: %d errorParameter: %@", LOG_TAG, requestId, errorcode, errorParameter);
+
     int operationId = [self.service getOperation:requestId];
     if (!operationId) {
         return;
@@ -111,7 +112,7 @@ static const int FIND_CONTACTS_DONE = 1 << 3;
 }
 
 - (void)getContacts:(nonnull TLSpace *)space {
-    DDLogVerbose(@"%@ getContacts", LOG_TAG);
+    DDLogVerbose(@"%@ getContacts: %@", LOG_TAG, space);
     
     self.space = space;
     self.work |= GET_CONTACTS;
@@ -121,8 +122,9 @@ static const int FIND_CONTACTS_DONE = 1 << 3;
 }
 
 - (void)findContactsByName:(nonnull NSString *)name space:(nonnull TLSpace *)space {
-    DDLogVerbose(@"%@ findContactsByName: %@", LOG_TAG, name);
+    DDLogVerbose(@"%@ findContactsByName: %@ space: %@", LOG_TAG, name, space);
     
+    self.space = space;
     self.findName = [name.lowercaseString stringByFoldingWithOptions:NSDiacriticInsensitiveSearch locale:[NSLocale currentLocale]];
     self.work = FIND_CONTACTS;
     self.state &= ~(FIND_CONTACTS | FIND_CONTACTS_DONE);
@@ -143,11 +145,14 @@ static const int FIND_CONTACTS_DONE = 1 << 3;
         if ((self.state & GET_CONTACTS) == 0) {
             self.state |= GET_CONTACTS;
             
-            TLFilter *filter = [TLFilter alloc];
+            TLFilter *filter = [[TLFilter alloc] init];
             filter.owner = self.space;
             filter.acceptWithObject = ^BOOL(id<TLDatabaseObject> object) {
+                if (![object isKindOfClass:[TLContact class]]) {
+                    return NO;
+                }
                 TLContact *contact = (TLContact *)object;
-                
+
                 return !contact.isTwinroom && contact.hasPeer;
             };
 
@@ -168,9 +173,12 @@ static const int FIND_CONTACTS_DONE = 1 << 3;
         if ((self.state & FIND_CONTACTS) == 0) {
             self.state |= FIND_CONTACTS;
             
-            TLFilter *filter = [TLFilter alloc];
+            TLFilter *filter = [[TLFilter alloc] init];
             filter.owner = self.space;
             filter.acceptWithObject = ^BOOL(id<TLDatabaseObject> object) {
+                if (![object isKindOfClass:[TLContact class]]) {
+                    return NO;
+                }
                 TLContact *contact = (TLContact *)object;
                 NSString *contactName = [contact.name stringByFoldingWithOptions:NSDiacriticInsensitiveSearch locale:[NSLocale currentLocale]];
                 return [self.twinmeContext isCurrentSpace:contact] && [contactName.lowercaseString containsString:self.findName] && !contact.isTwinroom && contact.hasPeer;

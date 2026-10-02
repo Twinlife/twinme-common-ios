@@ -1,5 +1,5 @@
 /*
- *  Copyright (c) 2020-2024 twinlife SA.
+ *  Copyright (c) 2020-2026 twinlife SA.
  *  SPDX-License-Identifier: AGPL-3.0-only
  *
  *  Contributors:
@@ -44,7 +44,7 @@ static const int UPDATE_DEFAULT_SPACE_SETTINGS_DONE = 1 << 7;
 
 @interface SpaceAppearanceService ()
 
-@property (nonatomic, nullable) TLSpace *space;
+@property (nonatomic, readonly, nullable) TLSpace *space;
 @property (nonatomic, nullable) TLSpaceSettings *spaceSettings;
 @property (nonatomic, nullable) UIImage *conversationBackgroundLightImage;
 @property (nonatomic, nullable) UIImage *conversationBackgroundLightLargeImage;
@@ -191,18 +191,21 @@ static const int UPDATE_DEFAULT_SPACE_SETTINGS_DONE = 1 << 7;
 
 #pragma mark - Private methods
 
-- (void)deleteWithImageId:(nonnull NSUUID *)imageId {
+/// Schedule the deletion of the image and return YES if a DELETE_IMAGE operation is now pending.
+/// Returns NO when the image is not known locally: the caller must continue its flow.
+- (BOOL)deleteWithImageId:(nonnull NSUUID *)imageId {
     DDLogVerbose(@"%@ deleteWithImageId: %@", LOG_TAG, imageId);
 
     TLImageService *imageService = [self.twinmeContext getImageService];
     self.removeImageId = [imageService imageWithPublicId:imageId];
     if (!self.removeImageId) {
-        return;
+        return NO;
     }
 
     self.work |= DELETE_IMAGE;
     self.state &= ~(DELETE_IMAGE | DELETE_IMAGE_DONE);
     [self onOperation];
+    return YES;
 }
 
 - (void)onUpdateSpace:(nonnull TLSpace *)space {
@@ -216,8 +219,9 @@ static const int UPDATE_DEFAULT_SPACE_SETTINGS_DONE = 1 << 7;
         [self.spaceSettings removeWithName:PROPERTY_CONVERSATION_BACKGROUND_IMAGE];
         if (lightImageId) {
             self.cleanBackgroundImage = YES;
-            [self deleteWithImageId:lightImageId];
-            return;
+            if ([self deleteWithImageId:lightImageId]) {
+                return;
+            }
         }
     }
     
@@ -226,16 +230,17 @@ static const int UPDATE_DEFAULT_SPACE_SETTINGS_DONE = 1 << 7;
         [self.spaceSettings removeWithName:PROPERTY_DARK_CONVERSATION_BACKGROUND_IMAGE];
         if (darkImageId) {
             self.cleanBackgroundImage = YES;
-            [self deleteWithImageId:darkImageId];
-            return;
+            if ([self deleteWithImageId:darkImageId]) {
+                return;
+            }
         }
     }
-    [self runOnUpdateSpace:self.space];
+    [self runOnUpdateSpace:space];
     [self onOperation];
 }
 
 - (void)onCreateImage:(TLBaseServiceErrorCode)errorCode imageId:(nullable TLExportedImageId *)imageId {
-    DDLogVerbose(@"%@ onCreateImage: %@", LOG_TAG, imageId);
+    DDLogVerbose(@"%@ onCreateImage: %d imageId: %@", LOG_TAG, errorCode, imageId);
     
     self.state |= CREATE_IMAGE_DONE;
     if (errorCode != TLBaseServiceErrorCodeSuccess || !imageId) {
@@ -249,8 +254,9 @@ static const int UPDATE_DEFAULT_SPACE_SETTINGS_DONE = 1 << 7;
         [self.spaceSettings setUUIDWithName:PROPERTY_CONVERSATION_BACKGROUND_IMAGE value:imageId.publicId];
         
         if (removeImageId) {
-            [self deleteWithImageId:removeImageId];
-            return;
+            if ([self deleteWithImageId:removeImageId]) {
+                return;
+            }
         }
         
         if (self.conversationBackgroundDarkImage) {
@@ -270,8 +276,9 @@ static const int UPDATE_DEFAULT_SPACE_SETTINGS_DONE = 1 << 7;
         [self.spaceSettings setUUIDWithName:PROPERTY_DARK_CONVERSATION_BACKGROUND_IMAGE value:imageId.publicId];
         
         if (removeImageId) {
-            [self deleteWithImageId:removeImageId];
-            return;
+            if ([self deleteWithImageId:removeImageId]) {
+                return;
+            }
         }
         
         if (self.space) {
@@ -295,8 +302,9 @@ static const int UPDATE_DEFAULT_SPACE_SETTINGS_DONE = 1 << 7;
         [self.spaceSettings removeWithName:PROPERTY_DARK_CONVERSATION_BACKGROUND_IMAGE];
         if (darkImageId) {
             self.cleanBackgroundImage = NO;
-            [self deleteWithImageId:darkImageId];
-            return;
+            if ([self deleteWithImageId:darkImageId]) {
+                return;
+            }
         }
     } else if (self.isConversationBackgroundLightImage) {
         if (self.conversationBackgroundDarkImage) {
@@ -319,7 +327,7 @@ static const int UPDATE_DEFAULT_SPACE_SETTINGS_DONE = 1 << 7;
 }
 
 - (void)onUpdateSpaceDefaultSettings:(nonnull TLSpaceSettings *)spaceSettings {
-    DDLogVerbose(@"%@ onUpdateDefaultSpaceSettings: %@", LOG_TAG, spaceSettings);
+    DDLogVerbose(@"%@ onUpdateSpaceDefaultSettings: %@", LOG_TAG, spaceSettings);
     
     self.state |= UPDATE_DEFAULT_SPACE_SETTINGS_DONE;
             
@@ -330,8 +338,9 @@ static const int UPDATE_DEFAULT_SPACE_SETTINGS_DONE = 1 << 7;
         [self.spaceSettings removeWithName:PROPERTY_CONVERSATION_BACKGROUND_IMAGE];
         if (lightImageId) {
             self.cleanBackgroundImage = YES;
-            [self deleteWithImageId:lightImageId];
-            return;
+            if ([self deleteWithImageId:lightImageId]) {
+                return;
+            }
         }
     }
     
@@ -340,8 +349,9 @@ static const int UPDATE_DEFAULT_SPACE_SETTINGS_DONE = 1 << 7;
         [self.spaceSettings removeWithName:PROPERTY_DARK_CONVERSATION_BACKGROUND_IMAGE];
         if (darkImageId) {
             self.cleanBackgroundImage = YES;
-            [self deleteWithImageId:darkImageId];
-            return;
+            if ([self deleteWithImageId:darkImageId]) {
+                return;
+            }
         }
     }
     dispatch_async(dispatch_get_main_queue(), ^{
@@ -418,6 +428,10 @@ static const int UPDATE_DEFAULT_SPACE_SETTINGS_DONE = 1 << 7;
             
             DDLogVerbose(@"%@ saveDefaultSpaceSettings: %@", LOG_TAG, self.spaceSettings);
             [self.twinmeContext saveDefaultSpaceSettings:self.spaceSettings withBlock:^(TLBaseServiceErrorCode errorCode, TLSpaceSettings *settings) {
+                if (errorCode != TLBaseServiceErrorCodeSuccess || !settings) {
+                    [self onErrorWithOperationId:UPDATE_DEFAULT_SPACE_SETTINGS errorCode:errorCode errorParameter:nil];
+                    return;
+                }
                 [self onUpdateSpaceDefaultSettings:settings];
             }];
             return;

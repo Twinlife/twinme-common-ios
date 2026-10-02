@@ -1,5 +1,5 @@
 /*
- *  Copyright (c) 2018-2024 twinlife SA.
+ *  Copyright (c) 2018-2026 twinlife SA.
  *  SPDX-License-Identifier: AGPL-3.0-only
  *
  *  Contributors:
@@ -45,7 +45,7 @@ static const int DELETE_ACCOUNT_DONE = 1 << 1;
 
 @interface DeleteAccountServiceTwinmeContextDelegate : AbstractTwinmeContextDelegate
 
-- (instancetype)initWithService:(DeleteAccountService *)service;
+- (nonnull instancetype)initWithService:(nonnull DeleteAccountService *)service;
 
 @end
 
@@ -58,7 +58,7 @@ static const int DELETE_ACCOUNT_DONE = 1 << 1;
 
 @implementation DeleteAccountServiceTwinmeContextDelegate
 
-- (instancetype)initWithService:(DeleteAccountService *)service {
+- (nonnull instancetype)initWithService:(nonnull DeleteAccountService *)service {
     DDLogVerbose(@"%@ initWithService: %@", LOG_TAG, service);
     
     self = [super initWithService:service];

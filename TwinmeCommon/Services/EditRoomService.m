@@ -20,7 +20,6 @@
 #import <Twinme/TLRoomConfigResult.h>
 #import <Twinme/TLRoomConfig.h>
 
-#import "EditRoomService.h"
 #import "AbstractTwinmeService+Protected.h"
 
 #if 0
@@ -63,9 +62,9 @@ static const int ROOM_SET_CONFIG_DONE = 1 << 11;
 
 - (void)onOperation;
 
-- (void)onDeleteRoom:(NSUUID *)groupId;
+- (void)onDeleteRoom:(nonnull NSUUID *)contactId;
 
-- (void)onRoomCommandResult:(TLRoomCommandResult *)roomCommandResult operationId:(int)operationId;
+- (void)onRoomCommandResult:(nonnull TLRoomCommandResult *)roomCommandResult operationId:(int)operationId;
 
 @end
 
@@ -103,14 +102,14 @@ static const int ROOM_SET_CONFIG_DONE = 1 << 11;
     if (![contact.uuid isEqual:roomService.room.uuid]) {
 
         return;
-    }                                                                                                                                                                                                          
+    }
 
     // May be we have received the private peer twincode and we can proceed with other operations.
     [roomService onOperation];
 }
 
-- (void)onDeleteContactWithRequestId:(int64_t)requestId contactId:(NSUUID *)contactId {
-    DDLogVerbose(@"%@ onDeleteContactWithRequestId: %lld groupId: %@", LOG_TAG, requestId, contactId);
+- (void)onDeleteContactWithRequestId:(int64_t)requestId contactId:(nonnull NSUUID *)contactId {
+    DDLogVerbose(@"%@ onDeleteContactWithRequestId: %lld contactId: %@", LOG_TAG, requestId, contactId);
 
     EditRoomService *roomService = (EditRoomService *)self.service;
 
@@ -131,9 +130,9 @@ static const int ROOM_SET_CONFIG_DONE = 1 << 11;
 
 @interface EditRoomServiceConversationServiceDelegate : NSObject <TLConversationServiceDelegate>
 
-@property (weak) EditRoomService *service;
+@property (weak, nullable) EditRoomService *service;
 
-- (instancetype)initWithService:(EditRoomService *)service;
+- (nonnull instancetype)initWithService:(nonnull EditRoomService *)service;
 
 @end
 
@@ -146,9 +145,9 @@ static const int ROOM_SET_CONFIG_DONE = 1 << 11;
 
 @implementation EditRoomServiceConversationServiceDelegate
 
-- (instancetype)initWithService:(EditRoomService *)service {
+- (nonnull instancetype)initWithService:(nonnull EditRoomService *)service {
     DDLogVerbose(@"%@ initWithService: %@", LOG_TAG, service);
-    
+
     self = [super init];
     if (self) {
         _service = service;
@@ -187,6 +186,9 @@ static const int ROOM_SET_CONFIG_DONE = 1 << 11;
     if (!operationId) {
         return;
     }
+    
+    [self.service onErrorWithOperationId:operationId errorCode:errorCode errorParameter:errorParameter];
+    [self.service onOperation];
 }
 
 @end
@@ -271,7 +273,7 @@ static const int ROOM_SET_CONFIG_DONE = 1 << 11;
     [self startOperation];
 }
 
-- (void)updateRoomConfig:(nonnull TLContact *)room roomConfig:(TLRoomConfig *)roomConfig  {
+- (void)updateRoomConfig:(nonnull TLContact *)room roomConfig:(nonnull TLRoomConfig *)roomConfig {
     DDLogVerbose(@"%@ updateRoomConfig room: %@ roomConfig: %@", LOG_TAG, room, roomConfig);
     
     self.work |= ROOM_SET_CONFIG;
@@ -287,9 +289,8 @@ static const int ROOM_SET_CONFIG_DONE = 1 << 11;
 - (void)onTwinlifeReady {
     DDLogVerbose(@"%@ onTwinlifeReady", LOG_TAG);
     
-    self.isTwinlifeReady = YES;
-    
     [[self.twinmeContext getConversationService] addDelegate:self.conversationServiceDelegate];
+    [super onTwinlifeReady];
 }
 
 - (void)dispose {
@@ -406,7 +407,7 @@ static const int ROOM_SET_CONFIG_DONE = 1 << 11;
     [self hideProgressIndicator];
 }
 
-- (void)onDeleteRoom:(NSUUID *)roomId {
+- (void)onDeleteRoom:(nonnull NSUUID *)roomId {
     DDLogVerbose(@"%@ onDeleteRoom: %@", LOG_TAG, roomId);
     
     if ([roomId isEqual:self.room.uuid]) {
@@ -422,29 +423,26 @@ static const int ROOM_SET_CONFIG_DONE = 1 << 11;
     }
 }
 
-- (void)onRoomCommandResult:(TLRoomCommandResult *)roomCommandResult operationId:(int)operationId {
-    DDLogVerbose(@"%@ onRoomCommandResult: %@", LOG_TAG, roomCommandResult);
-    
+- (void)onRoomCommandResult:(nonnull TLRoomCommandResult *)roomCommandResult operationId:(int)operationId {
+    DDLogVerbose(@"%@ onRoomCommandResult: %@ operationId: %d", LOG_TAG, roomCommandResult, operationId);
+
     if (operationId == ROOM_GET_CONFIG) {
         self.state |= ROOM_GET_CONFIG_DONE;
-        
+
+        TLRoomConfig *roomConfig = nil;
         if ([roomCommandResult isKindOfClass:[TLRoomConfigResult class]]) {
-            TLRoomConfigResult *roomConfigResult = (TLRoomConfigResult *)roomCommandResult;
-            if (roomConfigResult.roomConfig && [(id)self.delegate respondsToSelector:@selector(onGetRoomConfig:)]) {
-                dispatch_async(dispatch_get_main_queue(), ^{
-                    [(id<EditRoomServiceDelegate>)self.delegate onGetRoomConfig:roomConfigResult.roomConfig];
-                });
-            } else {
-                dispatch_async(dispatch_get_main_queue(), ^{
-                    [(id<EditRoomServiceDelegate>)self.delegate onGetRoomConfigNotFound];
-                });
-            }
+            roomConfig = ((TLRoomConfigResult *)roomCommandResult).roomConfig;
+        }
+        if (roomConfig && [(id)self.delegate respondsToSelector:@selector(onGetRoomConfig:)]) {
+            dispatch_async(dispatch_get_main_queue(), ^{
+                [(id<EditRoomServiceDelegate>)self.delegate onGetRoomConfig:roomConfig];
+            });
         } else {
             dispatch_async(dispatch_get_main_queue(), ^{
                 [(id<EditRoomServiceDelegate>)self.delegate onGetRoomConfigNotFound];
             });
         }
-        
+
         [self onOperation];
         return;
     }

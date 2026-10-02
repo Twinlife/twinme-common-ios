@@ -945,27 +945,6 @@
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
-		1933B280AEC81F2A26CCA398 /* PBXContainerItemProxy */ = {
-			isa = PBXContainerItemProxy;
-			containerPortal = 34990D69BF0484E9B13D8E18 /* Notification */;
-			proxyType = 2;
-			remoteGlobalIDString = 471A5C9B2E9D4D34008F4406;
-			remoteInfo = NotificationSkred;
-		};
-		1CD57776B88C0896F1F7C89A /* PBXContainerItemProxy */ = {
-			isa = PBXContainerItemProxy;
-			containerPortal = 34990D69BF0484E9B13D8E18 /* Notification */;
-			proxyType = 1;
-			remoteGlobalIDString = 471A5C9E2E9D4D52008F4406;
-			remoteInfo = NotificationMytwinlifePlus;
-		};
-		1CDA7C4B7D4A4CC5BE99BCAC /* PBXContainerItemProxy */ = {
-			isa = PBXContainerItemProxy;
-			containerPortal = 7B51DB869FA635EE15BE4BB3 /* TwinmeFramework */;
-			proxyType = 2;
-			remoteGlobalIDString = 8F4BFC646F4C43DA1E3C7CDA;
-			remoteInfo = TwinmeMytwinlifePlus;
-		};
 		3892069E30D1CCBD2308278B /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
 			containerPortal = 7B51DB869FA635EE15BE4BB3 /* TwinmeFramework */;
@@ -980,61 +959,12 @@
 			remoteGlobalIDString = 783AAE3D57510347B49C28AF;
 			remoteInfo = TwinmeTwinmePlus;
 		};
-		90F92030C3B3BE2775AA9F04 /* PBXContainerItemProxy */ = {
-			isa = PBXContainerItemProxy;
-			containerPortal = 34990D69BF0484E9B13D8E18 /* Notification */;
-			proxyType = 1;
-			remoteGlobalIDString = 471A5C8D2E9D4D34008F4406;
-			remoteInfo = NotificationSkred;
-		};
-		991D5519221243D99B8EFF8E /* PBXContainerItemProxy */ = {
-			isa = PBXContainerItemProxy;
-			containerPortal = 7B51DB869FA635EE15BE4BB3 /* TwinmeFramework */;
-			proxyType = 2;
-			remoteGlobalIDString = 5F38024B65599A735E8F05B0;
-			remoteInfo = TwinmeTwinme;
-		};
-		9970CBA21CB8AD048BE3528E /* PBXContainerItemProxy */ = {
-			isa = PBXContainerItemProxy;
-			containerPortal = 7B51DB869FA635EE15BE4BB3 /* TwinmeFramework */;
-			proxyType = 2;
-			remoteGlobalIDString = 28D69E020F2D6A410D9B085C;
-			remoteInfo = TwinmeTwinmePlus;
-		};
-		9D8059EDF895D3B25D9B2E53 /* PBXContainerItemProxy */ = {
-			isa = PBXContainerItemProxy;
-			containerPortal = 7B51DB869FA635EE15BE4BB3 /* TwinmeFramework */;
-			proxyType = 2;
-			remoteGlobalIDString = CCDA125ADBE5043FA59E176C;
-			remoteInfo = TwinmeSkred;
-		};
 		9E3294108A8120510A9CB12F /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
 			containerPortal = 7B51DB869FA635EE15BE4BB3 /* TwinmeFramework */;
 			proxyType = 1;
 			remoteGlobalIDString = B857C6CF61F28A184432EEBF;
 			remoteInfo = TwinmeTwinme;
-		};
-		A397FE62EBEEA6C680FE0869 /* PBXContainerItemProxy */ = {
-			isa = PBXContainerItemProxy;
-			containerPortal = 34990D69BF0484E9B13D8E18 /* Notification */;
-			proxyType = 2;
-			remoteGlobalIDString = 471A5C6E2E9D4CF4008F4406;
-			remoteInfo = NotificationTwinme;
-		};
-		A5E5C807F71F2B95353EE356 /* PBXContainerItemProxy */ = {
-			isa = PBXContainerItemProxy;
-			containerPortal = 34990D69BF0484E9B13D8E18 /* Notification */;
-			proxyType = 1;
-			remoteGlobalIDString = 4770BA812E9D04E90042F374;
-			remoteInfo = NotificationMytwinlife;
-		};
-		A789F8FDAEF3D5EDAF919191 /* PBXContainerItemProxy */ = {
-			isa = PBXContainerItemProxy;
-			containerPortal = 34990D69BF0484E9B13D8E18 /* Notification */;
-			proxyType = 2;
-			remoteGlobalIDString = 471A5CAC2E9D4D52008F4406;
-			remoteInfo = NotificationMytwinlifePlus;
 		};
 		B40BC16A485774B442241996 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
@@ -1043,46 +973,11 @@
 			remoteGlobalIDString = 36B7BADCD8A6BD6B361FF890;
 			remoteInfo = TwinmeSkred;
 		};
-		B615963A77C2DB944BCD9E41 /* PBXContainerItemProxy */ = {
-			isa = PBXContainerItemProxy;
-			containerPortal = 34990D69BF0484E9B13D8E18 /* Notification */;
-			proxyType = 2;
-			remoteGlobalIDString = 471A5C8A2E9D4D13008F4406;
-			remoteInfo = NotificationTwinmePlus;
-		};
 		BEC9D18B36A4153CAFCEBB14 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
 			containerPortal = 7B51DB869FA635EE15BE4BB3 /* TwinmeFramework */;
 			proxyType = 1;
 			remoteGlobalIDString = 8024D2448A8D56B71C6C9C5D;
-			remoteInfo = TwinmeMytwinlife;
-		};
-		C64A584CB2AA2EFF79036D4D /* PBXContainerItemProxy */ = {
-			isa = PBXContainerItemProxy;
-			containerPortal = 34990D69BF0484E9B13D8E18 /* Notification */;
-			proxyType = 1;
-			remoteGlobalIDString = 471A5C7C2E9D4D13008F4406;
-			remoteInfo = NotificationTwinmePlus;
-		};
-		E7356F24BF8DE9733DD62C54 /* PBXContainerItemProxy */ = {
-			isa = PBXContainerItemProxy;
-			containerPortal = 34990D69BF0484E9B13D8E18 /* Notification */;
-			proxyType = 1;
-			remoteGlobalIDString = 471A5C602E9D4CF4008F4406;
-			remoteInfo = NotificationTwinme;
-		};
-		F2EA2DED5AA9E524737DBED1 /* PBXContainerItemProxy */ = {
-			isa = PBXContainerItemProxy;
-			containerPortal = 34990D69BF0484E9B13D8E18 /* Notification */;
-			proxyType = 2;
-			remoteGlobalIDString = 4770BA8F2E9D04E90042F374;
-			remoteInfo = NotificationMytwinlife;
-		};
-		F45BFFFFE3CDD67A814E06E4 /* PBXContainerItemProxy */ = {
-			isa = PBXContainerItemProxy;
-			containerPortal = 7B51DB869FA635EE15BE4BB3 /* TwinmeFramework */;
-			proxyType = 2;
-			remoteGlobalIDString = 5F9A4648C67CEAFA6BD91FEE;
 			remoteInfo = TwinmeMytwinlife;
 		};
 /* End PBXContainerItemProxy section */
@@ -1694,6 +1589,8 @@
 		4A128A77EE2AFDDE46953F9B /* AsyncManager.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = AsyncManager.h; sourceTree = "<group>"; };
 		4A988B2E72E33377C81B8468 /* StreamingInfoIQ.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = StreamingInfoIQ.h; sourceTree = "<group>"; };
 		516CA8B6F637CBCFC6DFAF85 /* ParticipantInfoIQ.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = ParticipantInfoIQ.m; sourceTree = "<group>"; };
+		5724A07F3051C0CC003AA67E /* SettingsSectionHeaderCell.xib */ = {isa = PBXFileReference; lastKnownFileType = file.xib; path = SettingsSectionHeaderCell.xib; sourceTree = "<group>"; };
+		5724A0863051C0DF003AA67E /* OnboardingConfirmView.xib */ = {isa = PBXFileReference; lastKnownFileType = file.xib; path = OnboardingConfirmView.xib; sourceTree = "<group>"; };
 		58698C6BC222E890D733E8D8 /* OnboardingConfirmView.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = OnboardingConfirmView.m; sourceTree = "<group>"; };
 		59225BD3480C4F0B6D33033F /* EditSpaceService.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = EditSpaceService.h; sourceTree = "<group>"; };
 		5A5EAED6CFDBEE2E347EC1D2 /* libTwinmeCommonTwinme.a */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = archive.ar; path = libTwinmeCommonTwinme.a; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -1877,6 +1774,7 @@
 			children = (
 				680A23C637A761693C3AB7C4 /* SettingsSectionHeaderCell.h */,
 				3B9DEFDFCE63DED711B76649 /* SettingsSectionHeaderCell.m */,
+				5724A07F3051C0CC003AA67E /* SettingsSectionHeaderCell.xib */,
 			);
 			path = SettingsViewController;
 			sourceTree = "<group>";
@@ -1949,6 +1847,7 @@
 				1D2B3D6A42045F469F010C93 /* NotificationSound.m */,
 				6AA4E7E28361922DB160C8FD /* OnboardingConfirmView.h */,
 				58698C6BC222E890D733E8D8 /* OnboardingConfirmView.m */,
+				5724A0863051C0DF003AA67E /* OnboardingConfirmView.xib */,
 				EE10F755E138D603CC15659D /* PaddingLabel.h */,
 				8B5E88496704B3616F441B9E /* PaddingLabel.m */,
 				84B96E16160841A42446E191 /* SoundEffect.h */,
@@ -2169,11 +2068,6 @@
 		D640D211139D2025E73D14A3 /* Products */ = {
 			isa = PBXGroup;
 			children = (
-				B0337D87F96D528B3BD5C3C0 /* libNotification.a */,
-				AA0A2B1A6C144D2F658FF71F /* libNotification.a */,
-				48ECCB4A6B28F18C921CF1F5 /* libNotification.a */,
-				3F82E9B897052E9BA666C05D /* libNotification.a */,
-				E03D75D8434FDD12559FADB7 /* libNotification.a */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -2201,11 +2095,6 @@
 		FBFCEFACEAB98A6C6AE6DEE6 /* Products */ = {
 			isa = PBXGroup;
 			children = (
-				43FB9D13AE457F06A51FE9B1 /* libTwinmeMytwinlife.a */,
-				3FD7AD541FE833780AFF580C /* libTwinmeMytwinlifePlus.a */,
-				B36335BEFBAC0D976B705BBF /* libTwinmeSkred.a */,
-				ADD5B4C19160211CDC2E11FB /* libTwinmeTwinme.a */,
-				25E14FBA315A0D4C3A009061 /* libTwinmeTwinmePlus.a */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -2235,7 +2124,6 @@
 			);
 			dependencies = (
 				712EB86A2BAA031BAF3D5DA1 /* PBXTargetDependency */,
-				B3F3D214E4F748886436D62A /* PBXTargetDependency */,
 			);
 			name = TwinmeCommonMytwinlife;
 			packageProductDependencies = (
@@ -2255,7 +2143,6 @@
 			);
 			dependencies = (
 				496965EED31DBC8C41FD0185 /* PBXTargetDependency */,
-				90595894234E78D9B067CF3E /* PBXTargetDependency */,
 			);
 			name = TwinmeCommonTwinme;
 			packageProductDependencies = (
@@ -2275,7 +2162,6 @@
 			);
 			dependencies = (
 				605DB9089E9CE015784DDA64 /* PBXTargetDependency */,
-				799D03B4B2DF3D42FBD471E8 /* PBXTargetDependency */,
 			);
 			name = TwinmeCommonTwinmePlus;
 			packageProductDependencies = (
@@ -2295,7 +2181,6 @@
 			);
 			dependencies = (
 				D73903DAEB11CA22CE11631C /* PBXTargetDependency */,
-				AFFDBB12FCCB8A9971706637 /* PBXTargetDependency */,
 			);
 			name = TwinmeCommonMytwinlifePlus;
 			packageProductDependencies = (
@@ -2315,7 +2200,6 @@
 			);
 			dependencies = (
 				3484E329420D59C4DBB17EE4 /* PBXTargetDependency */,
-				F73CDDCE6011070569411758 /* PBXTargetDependency */,
 			);
 			name = TwinmeCommonSkred;
 			packageProductDependencies = (
@@ -2332,8 +2216,6 @@
 			attributes = {
 				BuildIndependentTargetsInParallel = YES;
 				LastUpgradeCheck = 1430;
-				TargetAttributes = {
-				};
 			};
 			buildConfigurationList = 6AB613743B0E8E5A009211F0 /* Build configuration list for PBXProject "TwinmeCommonFramework" */;
 			developmentRegion = en;
@@ -2367,79 +2249,6 @@
 			);
 		};
 /* End PBXProject section */
-
-/* Begin PBXReferenceProxy section */
-		25E14FBA315A0D4C3A009061 /* libTwinmeTwinmePlus.a */ = {
-			isa = PBXReferenceProxy;
-			fileType = archive.ar;
-			path = libTwinmeTwinmePlus.a;
-			remoteRef = 9970CBA21CB8AD048BE3528E /* PBXContainerItemProxy */;
-			sourceTree = BUILT_PRODUCTS_DIR;
-		};
-		3F82E9B897052E9BA666C05D /* libNotification.a */ = {
-			isa = PBXReferenceProxy;
-			fileType = archive.ar;
-			path = libNotification.a;
-			remoteRef = A397FE62EBEEA6C680FE0869 /* PBXContainerItemProxy */;
-			sourceTree = BUILT_PRODUCTS_DIR;
-		};
-		3FD7AD541FE833780AFF580C /* libTwinmeMytwinlifePlus.a */ = {
-			isa = PBXReferenceProxy;
-			fileType = archive.ar;
-			path = libTwinmeMytwinlifePlus.a;
-			remoteRef = 1CDA7C4B7D4A4CC5BE99BCAC /* PBXContainerItemProxy */;
-			sourceTree = BUILT_PRODUCTS_DIR;
-		};
-		43FB9D13AE457F06A51FE9B1 /* libTwinmeMytwinlife.a */ = {
-			isa = PBXReferenceProxy;
-			fileType = archive.ar;
-			path = libTwinmeMytwinlife.a;
-			remoteRef = F45BFFFFE3CDD67A814E06E4 /* PBXContainerItemProxy */;
-			sourceTree = BUILT_PRODUCTS_DIR;
-		};
-		48ECCB4A6B28F18C921CF1F5 /* libNotification.a */ = {
-			isa = PBXReferenceProxy;
-			fileType = archive.ar;
-			path = libNotification.a;
-			remoteRef = 1933B280AEC81F2A26CCA398 /* PBXContainerItemProxy */;
-			sourceTree = BUILT_PRODUCTS_DIR;
-		};
-		AA0A2B1A6C144D2F658FF71F /* libNotification.a */ = {
-			isa = PBXReferenceProxy;
-			fileType = archive.ar;
-			path = libNotification.a;
-			remoteRef = A789F8FDAEF3D5EDAF919191 /* PBXContainerItemProxy */;
-			sourceTree = BUILT_PRODUCTS_DIR;
-		};
-		ADD5B4C19160211CDC2E11FB /* libTwinmeTwinme.a */ = {
-			isa = PBXReferenceProxy;
-			fileType = archive.ar;
-			path = libTwinmeTwinme.a;
-			remoteRef = 991D5519221243D99B8EFF8E /* PBXContainerItemProxy */;
-			sourceTree = BUILT_PRODUCTS_DIR;
-		};
-		B0337D87F96D528B3BD5C3C0 /* libNotification.a */ = {
-			isa = PBXReferenceProxy;
-			fileType = archive.ar;
-			path = libNotification.a;
-			remoteRef = F2EA2DED5AA9E524737DBED1 /* PBXContainerItemProxy */;
-			sourceTree = BUILT_PRODUCTS_DIR;
-		};
-		B36335BEFBAC0D976B705BBF /* libTwinmeSkred.a */ = {
-			isa = PBXReferenceProxy;
-			fileType = archive.ar;
-			path = libTwinmeSkred.a;
-			remoteRef = 9D8059EDF895D3B25D9B2E53 /* PBXContainerItemProxy */;
-			sourceTree = BUILT_PRODUCTS_DIR;
-		};
-		E03D75D8434FDD12559FADB7 /* libNotification.a */ = {
-			isa = PBXReferenceProxy;
-			fileType = archive.ar;
-			path = libNotification.a;
-			remoteRef = B615963A77C2DB944BCD9E41 /* PBXContainerItemProxy */;
-			sourceTree = BUILT_PRODUCTS_DIR;
-		};
-/* End PBXReferenceProxy section */
 
 /* Begin PBXSourcesBuildPhase section */
 		047D8AEA672C1171D8AEDB28 /* Sources */ = {
@@ -2925,35 +2734,10 @@
 			name = TwinmeMytwinlife;
 			targetProxy = BEC9D18B36A4153CAFCEBB14 /* PBXContainerItemProxy */;
 		};
-		799D03B4B2DF3D42FBD471E8 /* PBXTargetDependency */ = {
-			isa = PBXTargetDependency;
-			name = NotificationTwinmePlus;
-			targetProxy = C64A584CB2AA2EFF79036D4D /* PBXContainerItemProxy */;
-		};
-		90595894234E78D9B067CF3E /* PBXTargetDependency */ = {
-			isa = PBXTargetDependency;
-			name = NotificationTwinme;
-			targetProxy = E7356F24BF8DE9733DD62C54 /* PBXContainerItemProxy */;
-		};
-		AFFDBB12FCCB8A9971706637 /* PBXTargetDependency */ = {
-			isa = PBXTargetDependency;
-			name = NotificationMytwinlifePlus;
-			targetProxy = 1CD57776B88C0896F1F7C89A /* PBXContainerItemProxy */;
-		};
-		B3F3D214E4F748886436D62A /* PBXTargetDependency */ = {
-			isa = PBXTargetDependency;
-			name = NotificationMytwinlife;
-			targetProxy = A5E5C807F71F2B95353EE356 /* PBXContainerItemProxy */;
-		};
 		D73903DAEB11CA22CE11631C /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
 			name = TwinmeMytwinlifePlus;
 			targetProxy = 3892069E30D1CCBD2308278B /* PBXContainerItemProxy */;
-		};
-		F73CDDCE6011070569411758 /* PBXTargetDependency */ = {
-			isa = PBXTargetDependency;
-			name = NotificationSkred;
-			targetProxy = 90F92030C3B3BE2775AA9F04 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -3026,7 +2810,10 @@
 			buildSettings = {
 				ENABLE_USER_SCRIPT_SANDBOXING = YES;
 				GCC_PREFIX_HEADER = "../Twinme/Twinme-Prefix.pch";
-				GCC_PREPROCESSOR_DEFINITIONS = "$(inherited) MYTWINLIFE_PLUS";
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					MYTWINLIFE_PLUS,
+				);
 				HEADER_SEARCH_PATHS = (
 					"${SRCROOT}/../Pods/Headers/Public/CocoaLumberjack",
 					"${SRCROOT}/../Pods/Headers/Public/SSZipArchive",
@@ -3039,7 +2826,33 @@
 					"@executable_path/Frameworks",
 				);
 				ONLY_ACTIVE_ARCH = NO;
-				OTHER_LDFLAGS = "$(inherited) -ObjC -l\"CocoaLumberjack\" -l\"FMDB\" -l\"KissXML\" -l\"SQLCipher\" -l\"SSZipArchive\" -l\"SlackTextViewController\" -l\"XMPPFramework\" -l\"iconv\" -l\"icucore\" -l\"idn\" -l\"resolv\" -l\"xml2\" -l\"z\" -framework \"CFNetwork\" -framework \"CoreData\" -framework \"CoreLocation\" -framework \"Security\" -framework \"SystemConfiguration\"";
+				OTHER_LDFLAGS = (
+					"$(inherited)",
+					"-ObjC",
+					"-l\"CocoaLumberjack\"",
+					"-l\"FMDB\"",
+					"-l\"KissXML\"",
+					"-l\"SQLCipher\"",
+					"-l\"SSZipArchive\"",
+					"-l\"SlackTextViewController\"",
+					"-l\"XMPPFramework\"",
+					"-l\"iconv\"",
+					"-l\"icucore\"",
+					"-l\"idn\"",
+					"-l\"resolv\"",
+					"-l\"xml2\"",
+					"-l\"z\"",
+					"-framework",
+					"\"CFNetwork\"",
+					"-framework",
+					"\"CoreData\"",
+					"-framework",
+					"\"CoreLocation\"",
+					"-framework",
+					"\"Security\"",
+					"-framework",
+					"\"SystemConfiguration\"",
+				);
 				PUBLIC_HEADERS_FOLDER_PATH = include/TwinmeCommon;
 				SDKROOT = iphoneos;
 				SKIP_INSTALL = YES;
@@ -3052,7 +2865,10 @@
 			buildSettings = {
 				ENABLE_USER_SCRIPT_SANDBOXING = YES;
 				GCC_PREFIX_HEADER = "../Twinme/Twinme-Prefix.pch";
-				GCC_PREPROCESSOR_DEFINITIONS = "$(inherited) TWINME";
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					TWINME,
+				);
 				HEADER_SEARCH_PATHS = (
 					"${SRCROOT}/../Pods/Headers/Public/**",
 					"${TARGET_BUILD_DIR}/include",
@@ -3062,7 +2878,33 @@
 					"@executable_path/Frameworks",
 				);
 				ONLY_ACTIVE_ARCH = NO;
-				OTHER_LDFLAGS = "$(inherited) -ObjC -l\"CocoaLumberjack\" -l\"FMDB\" -l\"KissXML\" -l\"SQLCipher\" -l\"SSZipArchive\" -l\"SlackTextViewController\" -l\"XMPPFramework\" -l\"iconv\" -l\"icucore\" -l\"idn\" -l\"resolv\" -l\"xml2\" -l\"z\" -framework \"CFNetwork\" -framework \"CoreData\" -framework \"CoreLocation\" -framework \"Security\" -framework \"SystemConfiguration\"";
+				OTHER_LDFLAGS = (
+					"$(inherited)",
+					"-ObjC",
+					"-l\"CocoaLumberjack\"",
+					"-l\"FMDB\"",
+					"-l\"KissXML\"",
+					"-l\"SQLCipher\"",
+					"-l\"SSZipArchive\"",
+					"-l\"SlackTextViewController\"",
+					"-l\"XMPPFramework\"",
+					"-l\"iconv\"",
+					"-l\"icucore\"",
+					"-l\"idn\"",
+					"-l\"resolv\"",
+					"-l\"xml2\"",
+					"-l\"z\"",
+					"-framework",
+					"\"CFNetwork\"",
+					"-framework",
+					"\"CoreData\"",
+					"-framework",
+					"\"CoreLocation\"",
+					"-framework",
+					"\"Security\"",
+					"-framework",
+					"\"SystemConfiguration\"",
+				);
 				PUBLIC_HEADERS_FOLDER_PATH = include/TwinmeCommon;
 				SDKROOT = iphoneos;
 				SKIP_INSTALL = YES;
@@ -3075,7 +2917,10 @@
 			buildSettings = {
 				ENABLE_USER_SCRIPT_SANDBOXING = YES;
 				GCC_PREFIX_HEADER = "../Twinme/Twinme-Prefix.pch";
-				GCC_PREPROCESSOR_DEFINITIONS = "$(inherited) TWINME_PLUS";
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					TWINME_PLUS,
+				);
 				HEADER_SEARCH_PATHS = (
 					"${SRCROOT}/../Pods/Headers/Public/CocoaLumberjack",
 					"${SRCROOT}/../Pods/Headers/Public/SSZipArchive",
@@ -3088,7 +2933,33 @@
 					"@executable_path/Frameworks",
 				);
 				ONLY_ACTIVE_ARCH = NO;
-				OTHER_LDFLAGS = "$(inherited) -ObjC -l\"CocoaLumberjack\" -l\"FMDB\" -l\"KissXML\" -l\"SQLCipher\" -l\"SSZipArchive\" -l\"SlackTextViewController\" -l\"XMPPFramework\" -l\"iconv\" -l\"icucore\" -l\"idn\" -l\"resolv\" -l\"xml2\" -l\"z\" -framework \"CFNetwork\" -framework \"CoreData\" -framework \"CoreLocation\" -framework \"Security\" -framework \"SystemConfiguration\"";
+				OTHER_LDFLAGS = (
+					"$(inherited)",
+					"-ObjC",
+					"-l\"CocoaLumberjack\"",
+					"-l\"FMDB\"",
+					"-l\"KissXML\"",
+					"-l\"SQLCipher\"",
+					"-l\"SSZipArchive\"",
+					"-l\"SlackTextViewController\"",
+					"-l\"XMPPFramework\"",
+					"-l\"iconv\"",
+					"-l\"icucore\"",
+					"-l\"idn\"",
+					"-l\"resolv\"",
+					"-l\"xml2\"",
+					"-l\"z\"",
+					"-framework",
+					"\"CFNetwork\"",
+					"-framework",
+					"\"CoreData\"",
+					"-framework",
+					"\"CoreLocation\"",
+					"-framework",
+					"\"Security\"",
+					"-framework",
+					"\"SystemConfiguration\"",
+				);
 				PUBLIC_HEADERS_FOLDER_PATH = include/TwinmeCommon;
 				SDKROOT = iphoneos;
 				SKIP_INSTALL = YES;
@@ -3157,7 +3028,10 @@
 			buildSettings = {
 				ENABLE_USER_SCRIPT_SANDBOXING = YES;
 				GCC_PREFIX_HEADER = "../Twinme/Twinme-Prefix.pch";
-				GCC_PREPROCESSOR_DEFINITIONS = "$(inherited) TWINME";
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					TWINME,
+				);
 				HEADER_SEARCH_PATHS = (
 					"${SRCROOT}/../Pods/Headers/Public/CocoaLumberjack",
 					"${SRCROOT}/../Pods/Headers/Public/SSZipArchive",
@@ -3170,7 +3044,33 @@
 					"@executable_path/Frameworks",
 				);
 				ONLY_ACTIVE_ARCH = NO;
-				OTHER_LDFLAGS = "$(inherited) -ObjC -l\"CocoaLumberjack\" -l\"FMDB\" -l\"KissXML\" -l\"SQLCipher\" -l\"SSZipArchive\" -l\"SlackTextViewController\" -l\"XMPPFramework\" -l\"iconv\" -l\"icucore\" -l\"idn\" -l\"resolv\" -l\"xml2\" -l\"z\" -framework \"CFNetwork\" -framework \"CoreData\" -framework \"CoreLocation\" -framework \"Security\" -framework \"SystemConfiguration\"";
+				OTHER_LDFLAGS = (
+					"$(inherited)",
+					"-ObjC",
+					"-l\"CocoaLumberjack\"",
+					"-l\"FMDB\"",
+					"-l\"KissXML\"",
+					"-l\"SQLCipher\"",
+					"-l\"SSZipArchive\"",
+					"-l\"SlackTextViewController\"",
+					"-l\"XMPPFramework\"",
+					"-l\"iconv\"",
+					"-l\"icucore\"",
+					"-l\"idn\"",
+					"-l\"resolv\"",
+					"-l\"xml2\"",
+					"-l\"z\"",
+					"-framework",
+					"\"CFNetwork\"",
+					"-framework",
+					"\"CoreData\"",
+					"-framework",
+					"\"CoreLocation\"",
+					"-framework",
+					"\"Security\"",
+					"-framework",
+					"\"SystemConfiguration\"",
+				);
 				PUBLIC_HEADERS_FOLDER_PATH = include/TwinmeCommon;
 				SDKROOT = iphoneos;
 				SKIP_INSTALL = YES;
@@ -3183,7 +3083,10 @@
 			buildSettings = {
 				ENABLE_USER_SCRIPT_SANDBOXING = YES;
 				GCC_PREFIX_HEADER = "../Twinme/Twinme-Prefix.pch";
-				GCC_PREPROCESSOR_DEFINITIONS = "$(inherited) TWINME_PLUS";
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					TWINME_PLUS,
+				);
 				HEADER_SEARCH_PATHS = (
 					"${SRCROOT}/../Pods/Headers/Public/**",
 					"${TARGET_BUILD_DIR}/include",
@@ -3193,7 +3096,33 @@
 					"@executable_path/Frameworks",
 				);
 				ONLY_ACTIVE_ARCH = NO;
-				OTHER_LDFLAGS = "$(inherited) -ObjC -l\"CocoaLumberjack\" -l\"FMDB\" -l\"KissXML\" -l\"SQLCipher\" -l\"SSZipArchive\" -l\"SlackTextViewController\" -l\"XMPPFramework\" -l\"iconv\" -l\"icucore\" -l\"idn\" -l\"resolv\" -l\"xml2\" -l\"z\" -framework \"CFNetwork\" -framework \"CoreData\" -framework \"CoreLocation\" -framework \"Security\" -framework \"SystemConfiguration\"";
+				OTHER_LDFLAGS = (
+					"$(inherited)",
+					"-ObjC",
+					"-l\"CocoaLumberjack\"",
+					"-l\"FMDB\"",
+					"-l\"KissXML\"",
+					"-l\"SQLCipher\"",
+					"-l\"SSZipArchive\"",
+					"-l\"SlackTextViewController\"",
+					"-l\"XMPPFramework\"",
+					"-l\"iconv\"",
+					"-l\"icucore\"",
+					"-l\"idn\"",
+					"-l\"resolv\"",
+					"-l\"xml2\"",
+					"-l\"z\"",
+					"-framework",
+					"\"CFNetwork\"",
+					"-framework",
+					"\"CoreData\"",
+					"-framework",
+					"\"CoreLocation\"",
+					"-framework",
+					"\"Security\"",
+					"-framework",
+					"\"SystemConfiguration\"",
+				);
 				PUBLIC_HEADERS_FOLDER_PATH = include/TwinmeCommon;
 				SDKROOT = iphoneos;
 				SKIP_INSTALL = YES;
@@ -3206,7 +3135,10 @@
 			buildSettings = {
 				ENABLE_USER_SCRIPT_SANDBOXING = YES;
 				GCC_PREFIX_HEADER = "../Twinme/Twinme-Prefix.pch";
-				GCC_PREPROCESSOR_DEFINITIONS = "$(inherited) SKRED";
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					SKRED,
+				);
 				HEADER_SEARCH_PATHS = (
 					"${SRCROOT}/../Pods/Headers/Public/**",
 					"${TARGET_BUILD_DIR}/include",
@@ -3216,7 +3148,33 @@
 					"@executable_path/Frameworks",
 				);
 				ONLY_ACTIVE_ARCH = NO;
-				OTHER_LDFLAGS = "$(inherited) -ObjC -l\"CocoaLumberjack\" -l\"FMDB\" -l\"KissXML\" -l\"SQLCipher\" -l\"SSZipArchive\" -l\"SlackTextViewController\" -l\"XMPPFramework\" -l\"iconv\" -l\"icucore\" -l\"idn\" -l\"resolv\" -l\"xml2\" -l\"z\" -framework \"CFNetwork\" -framework \"CoreData\" -framework \"CoreLocation\" -framework \"Security\" -framework \"SystemConfiguration\"";
+				OTHER_LDFLAGS = (
+					"$(inherited)",
+					"-ObjC",
+					"-l\"CocoaLumberjack\"",
+					"-l\"FMDB\"",
+					"-l\"KissXML\"",
+					"-l\"SQLCipher\"",
+					"-l\"SSZipArchive\"",
+					"-l\"SlackTextViewController\"",
+					"-l\"XMPPFramework\"",
+					"-l\"iconv\"",
+					"-l\"icucore\"",
+					"-l\"idn\"",
+					"-l\"resolv\"",
+					"-l\"xml2\"",
+					"-l\"z\"",
+					"-framework",
+					"\"CFNetwork\"",
+					"-framework",
+					"\"CoreData\"",
+					"-framework",
+					"\"CoreLocation\"",
+					"-framework",
+					"\"Security\"",
+					"-framework",
+					"\"SystemConfiguration\"",
+				);
 				PUBLIC_HEADERS_FOLDER_PATH = include/TwinmeCommon;
 				SDKROOT = iphoneos;
 				SKIP_INSTALL = YES;
@@ -3229,7 +3187,10 @@
 			buildSettings = {
 				ENABLE_USER_SCRIPT_SANDBOXING = YES;
 				GCC_PREFIX_HEADER = "../Twinme/Twinme-Prefix.pch";
-				GCC_PREPROCESSOR_DEFINITIONS = "$(inherited) MYTWINLIFE_PLUS";
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					MYTWINLIFE_PLUS,
+				);
 				HEADER_SEARCH_PATHS = (
 					"${SRCROOT}/../Pods/Headers/Public/**",
 					"${TARGET_BUILD_DIR}/include",
@@ -3239,7 +3200,33 @@
 					"@executable_path/Frameworks",
 				);
 				ONLY_ACTIVE_ARCH = NO;
-				OTHER_LDFLAGS = "$(inherited) -ObjC -l\"CocoaLumberjack\" -l\"FMDB\" -l\"KissXML\" -l\"SQLCipher\" -l\"SSZipArchive\" -l\"SlackTextViewController\" -l\"XMPPFramework\" -l\"iconv\" -l\"icucore\" -l\"idn\" -l\"resolv\" -l\"xml2\" -l\"z\" -framework \"CFNetwork\" -framework \"CoreData\" -framework \"CoreLocation\" -framework \"Security\" -framework \"SystemConfiguration\"";
+				OTHER_LDFLAGS = (
+					"$(inherited)",
+					"-ObjC",
+					"-l\"CocoaLumberjack\"",
+					"-l\"FMDB\"",
+					"-l\"KissXML\"",
+					"-l\"SQLCipher\"",
+					"-l\"SSZipArchive\"",
+					"-l\"SlackTextViewController\"",
+					"-l\"XMPPFramework\"",
+					"-l\"iconv\"",
+					"-l\"icucore\"",
+					"-l\"idn\"",
+					"-l\"resolv\"",
+					"-l\"xml2\"",
+					"-l\"z\"",
+					"-framework",
+					"\"CFNetwork\"",
+					"-framework",
+					"\"CoreData\"",
+					"-framework",
+					"\"CoreLocation\"",
+					"-framework",
+					"\"Security\"",
+					"-framework",
+					"\"SystemConfiguration\"",
+				);
 				PUBLIC_HEADERS_FOLDER_PATH = include/TwinmeCommon;
 				SDKROOT = iphoneos;
 				SKIP_INSTALL = YES;
@@ -3252,7 +3239,10 @@
 			buildSettings = {
 				ENABLE_USER_SCRIPT_SANDBOXING = YES;
 				GCC_PREFIX_HEADER = "../Twinme/Twinme-Prefix.pch";
-				GCC_PREPROCESSOR_DEFINITIONS = "$(inherited) MYTWINLIFE";
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					MYTWINLIFE,
+				);
 				HEADER_SEARCH_PATHS = (
 					"${SRCROOT}/../Pods/Headers/Public/**",
 					"${TARGET_BUILD_DIR}/include",
@@ -3262,7 +3252,33 @@
 					"@executable_path/Frameworks",
 				);
 				ONLY_ACTIVE_ARCH = NO;
-				OTHER_LDFLAGS = "$(inherited) -ObjC -l\"CocoaLumberjack\" -l\"FMDB\" -l\"KissXML\" -l\"SQLCipher\" -l\"SSZipArchive\" -l\"SlackTextViewController\" -l\"XMPPFramework\" -l\"iconv\" -l\"icucore\" -l\"idn\" -l\"resolv\" -l\"xml2\" -l\"z\" -framework \"CFNetwork\" -framework \"CoreData\" -framework \"CoreLocation\" -framework \"Security\" -framework \"SystemConfiguration\"";
+				OTHER_LDFLAGS = (
+					"$(inherited)",
+					"-ObjC",
+					"-l\"CocoaLumberjack\"",
+					"-l\"FMDB\"",
+					"-l\"KissXML\"",
+					"-l\"SQLCipher\"",
+					"-l\"SSZipArchive\"",
+					"-l\"SlackTextViewController\"",
+					"-l\"XMPPFramework\"",
+					"-l\"iconv\"",
+					"-l\"icucore\"",
+					"-l\"idn\"",
+					"-l\"resolv\"",
+					"-l\"xml2\"",
+					"-l\"z\"",
+					"-framework",
+					"\"CFNetwork\"",
+					"-framework",
+					"\"CoreData\"",
+					"-framework",
+					"\"CoreLocation\"",
+					"-framework",
+					"\"Security\"",
+					"-framework",
+					"\"SystemConfiguration\"",
+				);
 				PUBLIC_HEADERS_FOLDER_PATH = include/TwinmeCommon;
 				SDKROOT = iphoneos;
 				SKIP_INSTALL = YES;
@@ -3275,7 +3291,10 @@
 			buildSettings = {
 				ENABLE_USER_SCRIPT_SANDBOXING = YES;
 				GCC_PREFIX_HEADER = "../Twinme/Twinme-Prefix.pch";
-				GCC_PREPROCESSOR_DEFINITIONS = "$(inherited) MYTWINLIFE";
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					MYTWINLIFE,
+				);
 				HEADER_SEARCH_PATHS = (
 					"${SRCROOT}/../Pods/Headers/Public/CocoaLumberjack",
 					"${SRCROOT}/../Pods/Headers/Public/SSZipArchive",
@@ -3288,7 +3307,33 @@
 					"@executable_path/Frameworks",
 				);
 				ONLY_ACTIVE_ARCH = NO;
-				OTHER_LDFLAGS = "$(inherited) -ObjC -l\"CocoaLumberjack\" -l\"FMDB\" -l\"KissXML\" -l\"SQLCipher\" -l\"SSZipArchive\" -l\"SlackTextViewController\" -l\"XMPPFramework\" -l\"iconv\" -l\"icucore\" -l\"idn\" -l\"resolv\" -l\"xml2\" -l\"z\" -framework \"CFNetwork\" -framework \"CoreData\" -framework \"CoreLocation\" -framework \"Security\" -framework \"SystemConfiguration\"";
+				OTHER_LDFLAGS = (
+					"$(inherited)",
+					"-ObjC",
+					"-l\"CocoaLumberjack\"",
+					"-l\"FMDB\"",
+					"-l\"KissXML\"",
+					"-l\"SQLCipher\"",
+					"-l\"SSZipArchive\"",
+					"-l\"SlackTextViewController\"",
+					"-l\"XMPPFramework\"",
+					"-l\"iconv\"",
+					"-l\"icucore\"",
+					"-l\"idn\"",
+					"-l\"resolv\"",
+					"-l\"xml2\"",
+					"-l\"z\"",
+					"-framework",
+					"\"CFNetwork\"",
+					"-framework",
+					"\"CoreData\"",
+					"-framework",
+					"\"CoreLocation\"",
+					"-framework",
+					"\"Security\"",
+					"-framework",
+					"\"SystemConfiguration\"",
+				);
 				PUBLIC_HEADERS_FOLDER_PATH = include/TwinmeCommon;
 				SDKROOT = iphoneos;
 				SKIP_INSTALL = YES;
@@ -3301,7 +3346,10 @@
 			buildSettings = {
 				ENABLE_USER_SCRIPT_SANDBOXING = YES;
 				GCC_PREFIX_HEADER = "../Twinme/Twinme-Prefix.pch";
-				GCC_PREPROCESSOR_DEFINITIONS = "$(inherited) SKRED";
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					SKRED,
+				);
 				HEADER_SEARCH_PATHS = (
 					"${SRCROOT}/../Pods/Headers/Public/CocoaLumberjack",
 					"${SRCROOT}/../Pods/Headers/Public/SSZipArchive",
@@ -3314,7 +3362,33 @@
 					"@executable_path/Frameworks",
 				);
 				ONLY_ACTIVE_ARCH = NO;
-				OTHER_LDFLAGS = "$(inherited) -ObjC -l\"CocoaLumberjack\" -l\"FMDB\" -l\"KissXML\" -l\"SQLCipher\" -l\"SSZipArchive\" -l\"SlackTextViewController\" -l\"XMPPFramework\" -l\"iconv\" -l\"icucore\" -l\"idn\" -l\"resolv\" -l\"xml2\" -l\"z\" -framework \"CFNetwork\" -framework \"CoreData\" -framework \"CoreLocation\" -framework \"Security\" -framework \"SystemConfiguration\"";
+				OTHER_LDFLAGS = (
+					"$(inherited)",
+					"-ObjC",
+					"-l\"CocoaLumberjack\"",
+					"-l\"FMDB\"",
+					"-l\"KissXML\"",
+					"-l\"SQLCipher\"",
+					"-l\"SSZipArchive\"",
+					"-l\"SlackTextViewController\"",
+					"-l\"XMPPFramework\"",
+					"-l\"iconv\"",
+					"-l\"icucore\"",
+					"-l\"idn\"",
+					"-l\"resolv\"",
+					"-l\"xml2\"",
+					"-l\"z\"",
+					"-framework",
+					"\"CFNetwork\"",
+					"-framework",
+					"\"CoreData\"",
+					"-framework",
+					"\"CoreLocation\"",
+					"-framework",
+					"\"Security\"",
+					"-framework",
+					"\"SystemConfiguration\"",
+				);
 				PUBLIC_HEADERS_FOLDER_PATH = include/TwinmeCommon;
 				SDKROOT = iphoneos;
 				SKIP_INSTALL = YES;

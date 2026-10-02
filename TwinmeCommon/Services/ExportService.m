@@ -1,5 +1,5 @@
 /*
- *  Copyright (c) 2023-2024 twinlife SA.
+ *  Copyright (c) 2023-2026 twinlife SA.
  *  SPDX-License-Identifier: AGPL-3.0-only
  *
  *  Contributors:
@@ -18,7 +18,7 @@ static const int ddLogLevel = DDLogLevelVerbose;
 static const int ddLogLevel = DDLogLevelWarning;
 #endif
 
-static const int PREPARE_EXPORT = 1 << 1;
+static const int PREPARE_EXPORT = 1 << 0;
 
 //
 // Interface: ExportService ()
@@ -31,8 +31,6 @@ static const int PREPARE_EXPORT = 1 << 1;
 @property (nonatomic, readonly, nullable) TLContact *contact;
 @property (nonatomic, readonly, nullable) TLGroup *group;
 @property (nonatomic, readonly, nullable) TLSpace *space;
-
-- (void)onTwinlifeReady;
 
 - (void)onOperation;
 
@@ -75,7 +73,7 @@ static const int PREPARE_EXPORT = 1 << 1;
 
 @implementation ExportService
 
-- (instancetype)initWithTwinmeContext:(TLTwinmeContext *)twinmeContext delegate:(id<ExportServiceDelegate>)delegate space:(nullable TLSpace *)space contact:(nullable TLContact *)contact group:(nullable TLGroup *)group {
+- (nonnull instancetype)initWithTwinmeContext:(nonnull TLTwinmeContext *)twinmeContext delegate:(nonnull id<ExportServiceDelegate>)delegate space:(nullable TLSpace *)space contact:(nullable TLContact *)contact group:(nullable TLGroup *)group {
     DDLogVerbose(@"%@ initWithTwinmeContext: %@ delegate: %@ space: %@ contact: %@ group: %@", LOG_TAG, twinmeContext, delegate, space, contact, group);
     
     self = [super initWithTwinmeContext:twinmeContext tag:LOG_TAG delegate:delegate];
@@ -95,19 +93,13 @@ static const int PREPARE_EXPORT = 1 << 1;
     return self;
 }
 
-- (void)runExport:(nonnull NSArray<NSNumber *> *)typeFilter fileName:(NSString *)fileName {
-    DDLogVerbose(@"%@ runExport", LOG_TAG);
+- (void)runExport:(nonnull NSArray<NSNumber *> *)typeFilter fileName:(nonnull NSString *)fileName {
+    DDLogVerbose(@"%@ runExport: %@ fileName: %@", LOG_TAG, typeFilter, fileName);
     
     self.path = [NSString stringWithFormat:@"%@/%@",
                         NSSearchPathForDirectoriesInDomains(NSCachesDirectory, NSUserDomainMask, YES)[0], fileName];
     self.export.typeFilter = typeFilter;
     [self.export runExportWithPath:self.path password:nil];
-}
-
-- (void)onTwinlifeReady {
-    DDLogVerbose(@"%@ onTwinlifeReady", LOG_TAG);
-
-    self.isTwinlifeReady = YES;
 }
 
 - (void)dispose {

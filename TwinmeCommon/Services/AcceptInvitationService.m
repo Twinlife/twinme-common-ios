@@ -78,23 +78,19 @@ static const int SET_CURRENT_SPACE_DONE = 1 << 19;
 @property (nonatomic, nullable) TLSpace *space;
 @property (nonatomic, nullable) TLProfile *profile;
 @property (nonatomic, nullable) NSString *publicKey;
-@property (nonatomic) TLTrustMethod trustMethod;
-
-- (void)onOperation;
+@property (nonatomic, readonly) TLTrustMethod trustMethod;
 
 - (void)onCreateContact:(nonnull TLContact *)contact;
 
 - (void)onGetTwincode:(nullable TLTwincodeOutbound *)twincodeOutbound errorCode:(TLBaseServiceErrorCode)errorCode;
 
-- (void)onErrorWithOperationId:(int)operationId errorCode:(TLBaseServiceErrorCode)errorCode errorParameter:(nullable NSString *)errorParameter;
-
 - (void)onDeleteDescriptors:(nonnull NSSet<TLDescriptorId *> *)descriptors;
 
-- (void)onGetGroup:(nonnull TLGroup *)group errorCode:(TLBaseServiceErrorCode)errorCode;
+- (void)onGetGroup:(nullable TLGroup *)group errorCode:(TLBaseServiceErrorCode)errorCode;
 
 - (void)onSetCurrentSpace:(nonnull TLSpace *)space;
 
-- (void)onGetContact:(nonnull TLContact *)contact errorCode:(TLBaseServiceErrorCode)errorCode;
+- (void)onGetContact:(nullable TLContact *)contact errorCode:(TLBaseServiceErrorCode)errorCode;
 
 - (void)onDeleteNotification:(nonnull NSUUID *)notificationId;
 
@@ -151,8 +147,10 @@ static const int SET_CURRENT_SPACE_DONE = 1 << 19;
     }
 }
 
-- (void)onSetCurrentSpaceWithRequestId:(int64_t)requestId space:(TLSpace *)space {
+- (void)onSetCurrentSpaceWithRequestId:(int64_t)requestId space:(nonnull TLSpace *)space {
     DDLogVerbose(@"%@ onSetCurrentSpaceWithRequestId: %lld space: %@", LOG_TAG, requestId, space);
+    
+    [self.service finishOperation:requestId];
     
     [(AcceptInvitationService *)self.service onSetCurrentSpace:space];
 }
@@ -177,7 +175,7 @@ static const int SET_CURRENT_SPACE_DONE = 1 << 19;
 
 @interface AcceptInvitationServiceConversationServiceDelegate: NSObject <TLConversationServiceDelegate>
 
-@property (weak) AcceptInvitationService *service;
+@property (weak, nullable) AcceptInvitationService *service;
 
 - (nonnull instancetype)initWithService:(nonnull AcceptInvitationService *)service;
 
@@ -342,6 +340,8 @@ static const int SET_CURRENT_SPACE_DONE = 1 << 19;
             self.state &= ~GET_TWINCODE_IMAGE;
         }
     }
+
+    [super onTwinlifeOnline];
 }
 
 - (void)onOperation {
@@ -370,11 +370,12 @@ static const int SET_CURRENT_SPACE_DONE = 1 << 19;
                     [(id<AcceptInvitationServiceDelegate>)self.delegate onGetDefaultProfileNotFound];
                 });
             }
+            [self onOperation];
         }];
-        
-        if ((self.state & GET_CURRENT_SPACE_DONE) == 0) {
-            return;
-        }
+        return;
+    }
+    if ((self.state & GET_CURRENT_SPACE_DONE) == 0) {
+        return;
     }
     
     //
@@ -406,6 +407,7 @@ static const int SET_CURRENT_SPACE_DONE = 1 << 19;
                 self.publicKey = twincodeDescriptor.publicKey;
             } else {
                 [self onParseTwincodeURI:TLBaseServiceErrorCodeItemNotFound uri:nil];
+                return;
             }
         }
     }
@@ -417,15 +419,18 @@ static const int SET_CURRENT_SPACE_DONE = 1 << 19;
         if ((self.state & GET_EXISTING_CONTACTS) == 0) {
             self.state |= GET_EXISTING_CONTACTS;
 
-            TLFilter *filter = [TLFilter alloc];
+            TLFilter *filter = [[TLFilter alloc] init];
             filter.acceptWithObject = ^BOOL(id<TLDatabaseObject> object) {
+                if (![object isKindOfClass:[TLContact class]]) {
+                    return NO;
+                }
                 TLContact *contact = (TLContact *)object;
 
                 return [self.twincodeOutboundId isEqual:contact.publicPeerTwincodeOutboundId];
             };
 
             // Look for contacts matching the public peer twincode outbound in every space.
-            [self.twinmeContext findContactsWithFilter:filter withBlock:^(NSMutableArray *contacts) {
+            [self.twinmeContext findContactsWithFilter:filter withBlock:^(NSMutableArray<TLContact *> *contacts) {
                 [self onExistingContacts:contacts];
             }];
             return;
@@ -628,30 +633,28 @@ static const int SET_CURRENT_SPACE_DONE = 1 << 19;
         }
         return;
     }
-    
-    if (twincodeOutbound) {
-        self.state |= GET_TWINCODE_DONE;
 
-        TL_ASSERT_EQUAL(self.twinmeContext, twincodeOutbound.uuid, self.twincodeOutboundId, [ServicesAssertPoint INVALID_TWINCODE], TLAssertionParameterTwincodeId, [TLAssertValue initWithTwincodeOutbound:twincodeOutbound], nil);
-        
-        // If the twincode is one of our twincode, report the error to avoid creating the contact.
-        if ([self.twinmeContext isProfileTwincode:twincodeOutbound.uuid]) {
-            dispatch_async(dispatch_get_main_queue(), ^{
-                [(id<AcceptInvitationServiceDelegate>)self.delegate onLocalTwincode];
-            });
-            return;
-        }
-        
-        self.twincodeOutbound = twincodeOutbound;
-        self.twincodeAvatarId = [twincodeOutbound avatarId];
-        [self runOnGetTwincodeWithTwincode:twincodeOutbound avatar:nil];
-        
-        [self onOperation];
+    self.state |= GET_TWINCODE_DONE;
+
+    TL_ASSERT_EQUAL(self.twinmeContext, twincodeOutbound.uuid, self.twincodeOutboundId, [ServicesAssertPoint INVALID_TWINCODE], TLAssertionParameterTwincodeId, [TLAssertValue initWithTwincodeOutbound:twincodeOutbound], nil);
+
+    // If the twincode is one of our twincode, report the error to avoid creating the contact.
+    if ([self.twinmeContext isProfileTwincode:twincodeOutbound.uuid]) {
+        dispatch_async(dispatch_get_main_queue(), ^{
+            [(id<AcceptInvitationServiceDelegate>)self.delegate onLocalTwincode];
+        });
+        return;
     }
+
+    self.twincodeOutbound = twincodeOutbound;
+    self.twincodeAvatarId = [twincodeOutbound avatarId];
+    [self runOnGetTwincodeWithTwincode:twincodeOutbound avatar:nil];
+
+    [self onOperation];
 }
 
-- (void)onGetGroup:(nonnull TLGroup *)group errorCode:(TLBaseServiceErrorCode)errorCode {
-    DDLogVerbose(@"%@ onGetGroup: %@", LOG_TAG, group);
+- (void)onGetGroup:(nullable TLGroup *)group errorCode:(TLBaseServiceErrorCode)errorCode {
+    DDLogVerbose(@"%@ onGetGroup: %@ errorCode: %d", LOG_TAG, group, errorCode);
     
     self.state |= GET_GROUP_DONE;
     if (group) {
@@ -669,8 +672,8 @@ static const int SET_CURRENT_SPACE_DONE = 1 << 19;
     [self onOperation];
 }
 
-- (void)onGetContact:(nonnull TLContact *)contact errorCode:(TLBaseServiceErrorCode)errorCode {
-    DDLogVerbose(@"%@ onGetContact: %@", LOG_TAG, contact);
+- (void)onGetContact:(nullable TLContact *)contact errorCode:(TLBaseServiceErrorCode)errorCode {
+    DDLogVerbose(@"%@ onGetContact: %@ errorCode: %d", LOG_TAG, contact, errorCode);
     
     self.state |= GET_CONTACT_DONE;
     if (contact) {
@@ -684,7 +687,7 @@ static const int SET_CURRENT_SPACE_DONE = 1 << 19;
     [self onOperation];
 }
 
-- (void)onDeleteDescriptors:(NSSet<TLDescriptorId *> *)descriptors {
+- (void)onDeleteDescriptors:(nonnull NSSet<TLDescriptorId *> *)descriptors {
     DDLogVerbose(@"%@ onDeleteDescriptors: %@", LOG_TAG, descriptors);
     
     self.state |= DELETE_DESCRIPTOR_DONE;
@@ -697,7 +700,7 @@ static const int SET_CURRENT_SPACE_DONE = 1 << 19;
     [self onOperation];
 }
 
-- (void)onDeleteNotification:(NSUUID *)notificationId {
+- (void)onDeleteNotification:(nonnull NSUUID *)notificationId {
     DDLogVerbose(@"%@ onDeleteNotification: %@", LOG_TAG, notificationId);
     
     self.state |= DELETE_NOTIFICATION_DONE;
@@ -718,32 +721,18 @@ static const int SET_CURRENT_SPACE_DONE = 1 << 19;
     [self onOperation];
 }
 
-- (void)onErrorWithOperationId:(int)operationId errorCode:(TLBaseServiceErrorCode)errorCode errorParameter:(NSString *)errorParameter {
-    DDLogVerbose(@"%@ onErrorWithOperationId: %d errorCode: %i errorParameter: %@", LOG_TAG, operationId, errorCode, errorParameter);
-    
+- (void)onErrorWithOperationId:(int)operationId errorCode:(TLBaseServiceErrorCode)errorCode errorParameter:(nullable NSString *)errorParameter {
+    DDLogVerbose(@"%@ onErrorWithOperationId: %d errorCode: %d errorParameter: %@", LOG_TAG, operationId, errorCode, errorParameter);
+
     // Wait for reconnection
     if (errorCode == TLBaseServiceErrorCodeTwinlifeOffline) {
         self.restarted = YES;
         return;
     }
-    
+
+    // Note: GET_TWINCODE, GET_CONTACT and GET_GROUP handle the not-found case in their own callbacks.
     if (errorCode == TLBaseServiceErrorCodeItemNotFound || errorCode == TLBaseServiceErrorCodeExpired) {
         switch (operationId) {
-            case GET_TWINCODE:
-                self.state |= GET_TWINCODE_DONE;
-                [self runOnGetTwincodeNotFound:errorCode];
-                break;
-                
-            case GET_CONTACT:
-                self.state |= GET_CONTACT_DONE;
-                [self runOnGetTwincodeNotFound:errorCode];
-                break;
-                
-            case GET_GROUP:
-                self.state |= GET_GROUP_DONE;
-                [self runOnGetTwincodeNotFound:errorCode];
-                break;
-                
             case CREATE_CONTACT:
                 self.state |= CREATE_CONTACT_DONE;
                 [self runOnGetTwincodeNotFound:errorCode];

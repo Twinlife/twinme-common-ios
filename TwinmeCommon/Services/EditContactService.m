@@ -1,5 +1,5 @@
 /*
- *  Copyright (c) 2017-2024 twinlife SA.
+ *  Copyright (c) 2017-2026 twinlife SA.
  *  SPDX-License-Identifier: AGPL-3.0-only
  *
  *  Contributors:
@@ -23,7 +23,7 @@ static const int ddLogLevel = DDLogLevelVerbose;
 static const int ddLogLevel = DDLogLevelWarning;
 #endif
 
-// Last operation of ShowContactService is 1 << 5.
+// The operations of ShowContactService use the bits below 1 << 10.
 static const int UPDATE_CONTACT = 1 << 10;
 static const int UPDATE_CONTACT_DONE = 1 << 11;
 
@@ -43,12 +43,14 @@ static const int UPDATE_CONTACT_DONE = 1 << 11;
 @end
 
 //
-// Interface: EditContactServiceTwinmeContextDelegate
+// Interface: ShowContactService (EditContactService)
+//
+// Make visible the ShowContactService private observer that we must override to complete the update operation.
 //
 
-@interface EditContactServiceTwinmeContextDelegate : AbstractTwinmeContextDelegate
+@interface ShowContactService (EditContactService)
 
-- (nonnull instancetype)initWithService:(nonnull EditContactService *)service;
+- (void)onUpdateContact:(nonnull TLContact *)contact;
 
 @end
 
@@ -61,14 +63,14 @@ static const int UPDATE_CONTACT_DONE = 1 << 11;
 
 @implementation EditContactService
 
-- (instancetype)initWithTwinmeContext:(TLTwinmeContext *)twinmeContext delegate:(id<EditContactServiceDelegate>)delegate {
+- (nonnull instancetype)initWithTwinmeContext:(nonnull TLTwinmeContext *)twinmeContext delegate:(nonnull id<EditContactServiceDelegate>)delegate {
     DDLogVerbose(@"%@ initWithTwinmeContext: %@ delegate: %@", LOG_TAG, twinmeContext, delegate);
     
     self = [super initWithTwinmeContext:twinmeContext delegate:delegate];
     return self;
 }
 
-- (void)updateContactWithContact:(TLContact *)contact contactName:(NSString *)contactName contactDescription:(NSString *)contactDescription {
+- (void)updateContactWithContact:(nonnull TLContact *)contact contactName:(nonnull NSString *)contactName contactDescription:(nullable NSString *)contactDescription {
     DDLogVerbose(@"%@ updateContactWithContact: %@ contactName: %@ contactDescription: %@", LOG_TAG, contact, contactName, contactDescription);
     
     self.contact = contact;
@@ -83,9 +85,23 @@ static const int UPDATE_CONTACT_DONE = 1 << 11;
 
 #pragma mark - Private methods
 
+- (void)onUpdateContact:(nonnull TLContact *)contact {
+    DDLogVerbose(@"%@ onUpdateContact: %@", LOG_TAG, contact);
+    
+    if ([contact.uuid isEqual:self.contact.uuid] && (self.state & UPDATE_CONTACT) != 0) {
+        self.state |= UPDATE_CONTACT_DONE;
+    }
+    [super onUpdateContact:contact];
+    [self onOperation];
+}
+
 - (void)onOperation {
     DDLogVerbose(@"%@ onOperation", LOG_TAG);
 
+    if (!self.isTwinlifeReady) {
+        return;
+    }
+    
     // Work action: we must update the contact name.
     if (self.contact && self.contactName && (self.work & UPDATE_CONTACT) != 0) {
         if ((self.state & UPDATE_CONTACT) == 0) {
@@ -105,7 +121,7 @@ static const int UPDATE_CONTACT_DONE = 1 << 11;
     [super onOperation];
 }
 
-- (void)onErrorWithOperationId:(int)operationId errorCode:(TLBaseServiceErrorCode)errorCode errorParameter:(NSString *)errorParameter {
+- (void)onErrorWithOperationId:(int)operationId errorCode:(TLBaseServiceErrorCode)errorCode errorParameter:(nullable NSString *)errorParameter {
     DDLogVerbose(@"%@ onErrorWithOperationId: %d errorCode: %i errorParameter: %@", LOG_TAG, operationId, errorCode, errorParameter);
 
     if ((errorCode == TLBaseServiceErrorCodeItemNotFound || errorCode == TLBaseServiceErrorCodeExpired) && operationId == UPDATE_CONTACT) {

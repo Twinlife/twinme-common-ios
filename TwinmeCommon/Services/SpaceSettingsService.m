@@ -106,7 +106,7 @@ static const int UPDATE_DEFAULT_SPACE_SETTINGS_DONE = 1 << 1;
 #pragma mark - Private methods
 
 - (void)onUpdateSpaceDefaultSettings:(nonnull TLSpaceSettings *)spaceSettings {
-    DDLogVerbose(@"%@ onUpdateDefaultSpaceSettings: %@", LOG_TAG, spaceSettings);
+    DDLogVerbose(@"%@ onUpdateSpaceDefaultSettings: %@", LOG_TAG, spaceSettings);
     
     self.state |= UPDATE_DEFAULT_SPACE_SETTINGS_DONE;
         
@@ -134,6 +134,10 @@ static const int UPDATE_DEFAULT_SPACE_SETTINGS_DONE = 1 << 1;
             
             DDLogVerbose(@"%@ saveDefaultSpaceSettings: %@", LOG_TAG, self.spaceSettings);
             [self.twinmeContext saveDefaultSpaceSettings:self.spaceSettings withBlock:^(TLBaseServiceErrorCode errorCode, TLSpaceSettings *settings) {
+                if (errorCode != TLBaseServiceErrorCodeSuccess || !settings) {
+                    [self onErrorWithOperationId:UPDATE_DEFAULT_SPACE_SETTINGS errorCode:errorCode errorParameter:nil];
+                    return;
+                }
                 [self onUpdateSpaceDefaultSettings:settings];
             }];
             return;

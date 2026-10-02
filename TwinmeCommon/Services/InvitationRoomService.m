@@ -71,7 +71,7 @@ static const int PUSH_TWINCODE = 1 << 8;
 
 @interface InvitationRoomServiceTwinmeContextDelegate : AbstractTwinmeContextDelegate
 
-- (instancetype)initWithService:(InvitationRoomService *)service;
+- (nonnull instancetype)initWithService:(nonnull InvitationRoomService *)service;
 
 @end
 
@@ -84,15 +84,16 @@ static const int PUSH_TWINCODE = 1 << 8;
 
 @implementation InvitationRoomServiceTwinmeContextDelegate
 
-- (instancetype)initWithService:(InvitationRoomService *)service {
+- (nonnull instancetype)initWithService:(nonnull InvitationRoomService *)service {
     DDLogVerbose(@"%@ initWithService: %@", LOG_TAG, service);
-    
+
     self = [super initWithService:service];
     return self;
 }
 
-- (void)onErrorWithRequestId:(int64_t)requestId errorCode:(TLBaseServiceErrorCode)errorcode errorParameter:(NSString *)errorParameter {
-    
+- (void)onErrorWithRequestId:(int64_t)requestId errorCode:(TLBaseServiceErrorCode)errorcode errorParameter:(nullable NSString *)errorParameter {
+    DDLogVerbose(@"%@ onErrorWithRequestId: %lld errorCode: %d errorParameter: %@", LOG_TAG, requestId, errorcode, errorParameter);
+
     int operationId = [self.service getOperation:requestId];
     if (!operationId) {
         return;
@@ -110,7 +111,7 @@ static const int PUSH_TWINCODE = 1 << 8;
 
 @interface InvitationRoomServiceConversationServiceDelegate:NSObject <TLConversationServiceDelegate>
 
-@property (weak) InvitationRoomService *service;
+@property (weak, nullable) InvitationRoomService *service;
 
 - (nonnull instancetype)initWithService:(nonnull InvitationRoomService *)service;
 
@@ -136,7 +137,7 @@ static const int PUSH_TWINCODE = 1 << 8;
     return self;
 }
 
-- (void)onGetOrCreateConversationWithRequestId:(int64_t)requestId conversation:(id <TLConversation>)conversation {
+- (void)onGetOrCreateConversationWithRequestId:(int64_t)requestId conversation:(nonnull id <TLConversation>)conversation {
     DDLogVerbose(@"%@ onGetOrCreateConversationWithRequestId: %lld conversation: %@", LOG_TAG, requestId, conversation);
     
     int operationId = [self.service getOperation:requestId];
@@ -147,8 +148,9 @@ static const int PUSH_TWINCODE = 1 << 8;
     [self.service onGetOrCreateConversation:conversation];
 }
 
-- (void)onPushDescriptorRequestId:(int64_t)requestId conversation:(id<TLConversation>)conversation descriptor:(TLDescriptor *)descriptor {
-    
+- (void)onPushDescriptorRequestId:(int64_t)requestId conversation:(nonnull id<TLConversation>)conversation descriptor:(nonnull TLDescriptor *)descriptor {
+    DDLogVerbose(@"%@ onPushDescriptorRequestId: %lld conversation: %@ descriptor: %@", LOG_TAG, requestId, conversation, descriptor);
+
     int operationId = [self.service getOperation:requestId];
     if (!operationId) {
         return;
@@ -208,7 +210,7 @@ static const int PUSH_TWINCODE = 1 << 8;
     self.work |= GET_TWINCODE;
     self.state &= ~(GET_TWINCODE | GET_TWINCODE_DONE);
     
-    [self onOperation];
+    [self startOperation];
 }
 
 - (void)getContacts {
@@ -243,8 +245,15 @@ static const int PUSH_TWINCODE = 1 << 8;
 - (void)getConversationWithCurrentContact {
     DDLogVerbose(@"%@ getConversationWithCurrentContact", LOG_TAG);
     
-    id<TLConversation> conversation = [[self.twinmeContext getConversationService] getOrCreateConversationWithSubject:self.currentContact create:true];
-    [self onGetOrCreateConversation:conversation];
+    // The conversation is loaded from the database: run from the twinlife executor thread.
+    dispatch_async([self.twinmeContext.twinlife twinlifeQueue], ^{
+        id<TLConversation> conversation = [[self.twinmeContext getConversationService] getOrCreateConversationWithSubject:self.currentContact create:true];
+        if (!conversation) {
+            DDLogWarn(@"%@ getConversationWithCurrentContact: no conversation for %@", LOG_TAG, self.currentContact);
+            return;
+        }
+        [self onGetOrCreateConversation:conversation];
+    });
 }
 
 - (void)pushTwincode {
@@ -270,7 +279,7 @@ static const int PUSH_TWINCODE = 1 << 8;
     [self pushTwincode];
 }
 
-- (void)onPushTwincode:(id<TLConversation>)conversation {
+- (void)onPushTwincode:(nonnull id<TLConversation>)conversation {
     DDLogVerbose(@"%@ onPushTwincode: %@", LOG_TAG, conversation);
     
     TL_ASSERT_NOT_NULL(self.twinmeContext, conversation.contactId, [ServicesAssertPoint PARAMETER], nil);
@@ -294,18 +303,21 @@ static const int PUSH_TWINCODE = 1 << 8;
 - (void)onGetTwincode:(nullable TLTwincodeOutbound *)twincodeOutbound errorCode:(TLBaseServiceErrorCode)errorCode {
     DDLogVerbose(@"%@ onGetTwincode: %@ errorCode: %d", LOG_TAG, twincodeOutbound, errorCode);
 
+    // Mark the step as done in every case so that the other operations are not blocked.
+    self.state |= GET_TWINCODE_DONE;
     if (errorCode != TLBaseServiceErrorCodeSuccess || !twincodeOutbound) {
         if (errorCode == TLBaseServiceErrorCodeItemNotFound || errorCode == TLBaseServiceErrorCodeExpired) {
+            [self hideProgressIndicator];
             [self runOnGetTwincodeNotFound:errorCode];
         } else {
             [self onErrorWithOperationId:GET_TWINCODE errorCode:errorCode errorParameter:self.room.publicPeerTwincodeOutboundId.UUIDString];
         }
+        [self onOperation];
         return;
     }
     
     if (twincodeOutbound) {
-        self.state |= GET_TWINCODE_DONE;
-        self.work = GET_INVITATION_LINK;
+        self.work |= GET_INVITATION_LINK;
         self.state &= ~(GET_INVITATION_LINK | GET_INVITATION_LINK_DONE);
         self.twincodeOutbound = twincodeOutbound;
         [self runOnGetTwincodeWithTwincode:twincodeOutbound avatar:nil];
@@ -319,7 +331,7 @@ static const int PUSH_TWINCODE = 1 << 8;
 
     self.state |= GET_INVITATION_LINK_DONE;
     
-    if (uri) {
+    if (uri && [(id)self.delegate respondsToSelector:@selector(onGetTwincodeURI:)]) {
         dispatch_async(dispatch_get_main_queue(), ^{
             [(id<InvitationRoomServiceDelegate>)self.delegate onGetTwincodeURI:uri];
         });
@@ -368,6 +380,9 @@ static const int PUSH_TWINCODE = 1 << 8;
             
             TLFilter *filter = [self.twinmeContext createSpaceFilter];
             filter.acceptWithObject = ^BOOL(id<TLDatabaseObject> object) {
+                if (![object isKindOfClass:[TLContact class]]) {
+                    return NO;
+                }
                 TLContact *contact = (TLContact *)object;
                 return !contact.isTwinroom && contact.hasPeer;
             };
@@ -390,6 +405,9 @@ static const int PUSH_TWINCODE = 1 << 8;
             
             TLFilter *filter = [self.twinmeContext createSpaceFilter];
             filter.acceptWithObject = ^BOOL(id<TLDatabaseObject> object) {
+                if (![object isKindOfClass:[TLContact class]]) {
+                    return NO;
+                }
                 TLContact *contact = (TLContact *)object;
                 NSString *contactName = [contact.name stringByFoldingWithOptions:NSDiacriticInsensitiveSearch locale:[NSLocale currentLocale]];
                 return [contactName.lowercaseString containsString:self.findName] && !contact.isTwinroom && contact.hasPeer;

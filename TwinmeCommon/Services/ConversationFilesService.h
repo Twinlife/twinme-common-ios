@@ -39,7 +39,7 @@
 
 - (void)initWithOriginator:(nonnull id<TLOriginator>)contact;
 
-- (void)initWithConversationId:(nonnull nonnull NSUUID *)conversationId;
+- (void)initWithConversationId:(nonnull NSUUID *)conversationId;
 
 - (BOOL)isLocalDescriptor:(nonnull TLDescriptor *)descriptor;
 

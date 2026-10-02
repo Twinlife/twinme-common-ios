@@ -1,5 +1,5 @@
 /*
- *  Copyright (c) 2023-2025 twinlife SA.
+ *  Copyright (c) 2023-2026 twinlife SA.
  *  SPDX-License-Identifier: AGPL-3.0-only
  *
  *  Contributors:
@@ -24,8 +24,8 @@ static const int ddLogLevel = DDLogLevelVerbose;
 static const int ddLogLevel = DDLogLevelWarning;
 #endif
 
-static const int GET_CONVERSATIONS = 1 << 1;
-static const int GET_CONVERSATIONS_DONE = 1 << 2;
+// Synchronous step: a single bit is enough.
+static const int GET_CONVERSATIONS = 1 << 0;
 
 //
 // Interface: CleanUpService ()
@@ -81,8 +81,8 @@ static const int GET_CONVERSATIONS_DONE = 1 << 2;
 
 @implementation CleanUpService
 
-- (instancetype)initWithTwinmeContext:(TLTwinmeContext *)twinmeContext delegate:(id<CleanUpServiceDelegate>)delegate space:(nullable TLSpace *)space contact:(nullable TLContact *)contact group:(nullable TLGroup *)group {
-    DDLogVerbose(@"%@ initWithTwinmeContext: %@ delegate: %@", LOG_TAG, twinmeContext, delegate);
+- (nonnull instancetype)initWithTwinmeContext:(nonnull TLTwinmeContext *)twinmeContext delegate:(nonnull id<CleanUpServiceDelegate>)delegate space:(nullable TLSpace *)space contact:(nullable TLContact *)contact group:(nullable TLGroup *)group {
+    DDLogVerbose(@"%@ initWithTwinmeContext: %@ delegate: %@ space: %@ contact: %@ group: %@", LOG_TAG, twinmeContext, delegate, space, contact, group);
     
     self = [super initWithTwinmeContext:twinmeContext tag:LOG_TAG delegate:delegate];
     
@@ -123,9 +123,10 @@ static const int GET_CONVERSATIONS_DONE = 1 << 2;
 }
 
 - (void)startCleanUpFrom:(int64_t)clearDate clearMode:(TLConversationServiceClearMode)clearMode {
-    DDLogVerbose(@"%@ startCleanUp", LOG_TAG);
+    DDLogVerbose(@"%@ startCleanUpFrom: %lld clearMode: %d", LOG_TAG, clearDate, clearMode);
     
     dispatch_async([self.twinmeContext.twinlife twinlifeQueue], ^{
+        [self.conversations removeAllObjects];
         if (self.export.conversations) {
             [self.conversations addObjectsFromArray:self.export.conversations];
         }
@@ -200,9 +201,7 @@ static const int GET_CONVERSATIONS_DONE = 1 << 2;
         } else {
             [self.export prepareAll];
         }
-    }
-    if ((self.state & GET_CONVERSATIONS_DONE) == 0) {
-        return;
+        // The prepare is asynchronous but the export executor reports its progress through the delegate.
     }
 
     [self hideProgressIndicator];

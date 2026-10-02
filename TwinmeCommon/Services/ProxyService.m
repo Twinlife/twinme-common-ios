@@ -1,5 +1,5 @@
 /*
- *  Copyright (c) 2025 twinlife SA.
+ *  Copyright (c) 2025-2026 twinlife SA.
  *  SPDX-License-Identifier: AGPL-3.0-only
  *
  *  Contributors:
@@ -28,7 +28,7 @@ static const int ddLogLevel = DDLogLevelWarning;
 
 @interface ProxyService ()
 
-@property (nonatomic) TLSNIProxyDescriptor *proxyDescriptor;
+@property (nonatomic, nullable) TLSNIProxyDescriptor *proxyDescriptor;
 
 @end
 
@@ -72,9 +72,9 @@ static const int ddLogLevel = DDLogLevelWarning;
     }
     
     [self parseUriWithUri:proxyUri withBlock:^(TLBaseServiceErrorCode errorCode, TLTwincodeURI *twincodeURI) {
-        if ([(id)self.delegate respondsToSelector:@selector(onGetProxyUri:proxyescriptor:)]) {
+        if ([(id)self.delegate respondsToSelector:@selector(onGetProxyUri:proxyDescriptor:)]) {
             dispatch_async(dispatch_get_main_queue(), ^{
-                [(id<ProxyServiceDelegate>)self.delegate onGetProxyUri:twincodeURI proxyescriptor:proxyDescriptor];
+                [(id<ProxyServiceDelegate>)self.delegate onGetProxyUri:twincodeURI proxyDescriptor:proxyDescriptor];
             });
         }
     }];
@@ -117,19 +117,25 @@ static const int ddLogLevel = DDLogLevelWarning;
         int proxyPosition = -1;
         for (int index = 0; index < [proxies count]; index++) {
             TLProxyDescriptor *proxy = [proxies objectAtIndex:index];
-            if ([proxy isEqual:self.proxyDescriptor]) {
+            if (self.proxyDescriptor && [proxy isSameWithProxy:self.proxyDescriptor]) {
                 proxyPosition = index;
                 break;
             }
         }
         
         TLSNIProxyDescriptor *proxy = [TLSNIProxyDescriptor createWithProxyDescription:twincodeUri.label];
-        if (proxy) {
-            if (self.proxyDescriptor) {
-                [proxies replaceObjectAtIndex:proxyPosition withObject:proxy];
-            } else {
-                [proxies addObject:proxy];
+        if (!proxy) {
+            if ([(id)self.delegate respondsToSelector:@selector(onErrorAddProxy)]) {
+                dispatch_async(dispatch_get_main_queue(), ^{
+                    [(id<ProxyServiceDelegate>)self.delegate onErrorAddProxy];
+                });
             }
+            return;
+        }
+        if (proxyPosition >= 0) {
+            [proxies replaceObjectAtIndex:proxyPosition withObject:proxy];
+        } else {
+            [proxies addObject:proxy];
         }
         
         [[self.twinmeContext getConnectivityService] saveWithUserProxies:proxies];
