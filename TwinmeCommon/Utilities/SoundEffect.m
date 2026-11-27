@@ -109,6 +109,9 @@ static NSMutableDictionary<NSString *, NSNumber *> *soundIds = nil;
             
         case SoundEffectTypeJoinCall:
             return @"join_call";
+            
+        case SoundEffectTypeCongratulations:
+            return @"jackpot";
     }
 }
 

@@ -538,14 +538,12 @@ static const int COUNT_CALL_RECEIVERS_DONE = 1 << 19;
 - (void)onCreateCallReceiver:(TLCallReceiver *)callReceiver {
     DDLogVerbose(@"%@ onCreateCallReceiver: %@", LOG_TAG, callReceiver);
 
-    if (!callReceiver.isTransfer) {
-        [self.originators setObject:callReceiver forKey:callReceiver.uuid];
-        [self.originatorTwincodes addObject:callReceiver.twincodeOutboundId];
+    [self.originators setObject:callReceiver forKey:callReceiver.uuid];
+    [self.originatorTwincodes addObject:callReceiver.twincodeOutboundId];
 
-        dispatch_async(dispatch_get_main_queue(), ^{
-            [(id <CallsServiceDelegate>) self.delegate onCreateCallReceiver:callReceiver];
-        });
-    }
+    dispatch_async(dispatch_get_main_queue(), ^{
+        [(id <CallsServiceDelegate>) self.delegate onCreateCallReceiver:callReceiver];
+    });
 }
 
 - (void)onUpdateCallReceiver:(TLCallReceiver *)callReceiver {
@@ -781,7 +779,7 @@ static const int COUNT_CALL_RECEIVERS_DONE = 1 << 19;
             
             TLFilter *filter = [self.twinmeContext createSpaceFilter];
             filter.acceptWithObject = ^BOOL(id<TLDatabaseObject> object) {
-                return [object isKindOfClass:[TLCallReceiver class]] && !((TLCallReceiver *)object).isTransfer;
+                return [object isKindOfClass:[TLCallReceiver class]];
             };
             [self.twinmeContext findCallReceiversWithFilter:filter withBlock:^(NSMutableArray<TLCallReceiver *> *callReceivers) {
                 [self onGetCallReceivers:callReceivers];

@@ -27,6 +27,8 @@ static const int ddLogLevel = DDLogLevelWarning;
 #endif
 
 static const int UPDATE_DESCRIPTOR = 1 << 0;
+static const int LIST_GROUP_MEMBERS = 1 << 1;
+static const int LIST_GROUP_MEMBERS_DONE = 1 << 2;
 
 //
 // Interface: InfoItemService ()
@@ -37,8 +39,10 @@ static const int UPDATE_DESCRIPTOR = 1 << 0;
 
 @interface InfoItemService ()
 
+@property(nonatomic) int work;
 @property (nonatomic, nullable) NSUUID *conversationId;
 @property (nonatomic, nullable) id<TLOriginator> contact;
+@property (nonatomic, nullable) id<TLOriginator> group;
 
 @property (nonatomic, readonly, nonnull) InfoItemServiceConversationServiceDelegate *infoItemServiceDelegate;
 
@@ -211,6 +215,17 @@ static const int UPDATE_DESCRIPTOR = 1 << 0;
     [self startOperation];
 }
 
+- (void)getGroupMembers:(nonnull id<TLOriginator>)group {
+    DDLogVerbose(@"%@ getGroupMembers: %@", LOG_TAG, group);
+    
+    self.work |= LIST_GROUP_MEMBERS;
+    self.state &= ~(LIST_GROUP_MEMBERS | LIST_GROUP_MEMBERS_DONE);
+
+    self.group = group;
+    
+    [self startOperation];
+}
+
 - (void)listAnnotationsWithDescriptorId:(nonnull TLDescriptorId *)descriptorId withBlock:(nonnull void (^)(NSDictionary<NSUUID *, NSArray<TLDescriptorAnnotationPair*> *> * _Nonnull list))block {
     DDLogVerbose(@"%@ listAnnotationsWithDescriptorId: %@", LOG_TAG, descriptorId);
 
@@ -239,6 +254,41 @@ static const int UPDATE_DESCRIPTOR = 1 << 0;
     if (!self.isTwinlifeReady) {
         return;
     }
+    
+    //
+    // Work step: get group member
+    //
+    if ((self.work & LIST_GROUP_MEMBERS) != 0 && self.group) {
+        if ((self.state & LIST_GROUP_MEMBERS) == 0) {
+            self.state |= LIST_GROUP_MEMBERS;
+
+            [self.twinmeContext listGroupMembersWithGroup:self.group filter:TLGroupMemberFilterTypeJoinedMembers withBlock:^(TLBaseServiceErrorCode errorCode, NSMutableArray<TLGroupMember *> *members) {
+                [self onListGroupMembers:errorCode members:members];
+            }];
+            return;
+        }
+        if ((self.state & LIST_GROUP_MEMBERS_DONE) == 0) {
+            return;
+        }
+    }
+}
+
+- (void)onListGroupMembers:(TLBaseServiceErrorCode)errorCode members:(nullable NSMutableArray<TLGroupMember *> *)members {
+    DDLogVerbose(@"%@ onListGroupMembers: %d groupMember: %@", LOG_TAG, errorCode, members);
+    
+    self.state |= LIST_GROUP_MEMBERS_DONE;
+
+    if (errorCode != TLBaseServiceErrorCodeSuccess || !members) {
+        [self onErrorWithOperationId:LIST_GROUP_MEMBERS errorCode:errorCode errorParameter:nil];
+    } else {
+
+        if ([(id)self.delegate respondsToSelector:@selector(onGetGroupMembers:)]) {
+            dispatch_async(dispatch_get_main_queue(), ^{
+                [(id<InfoItemServiceDelegate>)self.delegate onGetGroupMembers:members];
+            });
+        }
+    }
+    [self onOperation];
 }
 
 - (void)onTwinlifeReady {

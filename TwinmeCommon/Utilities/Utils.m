@@ -103,4 +103,20 @@ static const int ddLogLevel = DDLogLevelWarning;
     }
 }
 
++ (UIModalPresentationStyle)modalPresentationStyle {
+    DDLogVerbose(@"%@ modalPresentationStyle", LOG_TAG);
+    
+    if (UIDevice.currentDevice.userInterfaceIdiom == UIUserInterfaceIdiomPad || UIDevice.currentDevice.userInterfaceIdiom == UIUserInterfaceIdiomMac) {
+        return UIModalPresentationFormSheet;
+    }
+    
+    return UIModalPresentationOverFullScreen;
+}
+
++ (BOOL)isPhoneInterface {
+    DDLogVerbose(@"%@ isPhoneInterface", LOG_TAG);
+    
+    return UIDevice.currentDevice.userInterfaceIdiom == UIUserInterfaceIdiomPhone;
+}
+
 @end

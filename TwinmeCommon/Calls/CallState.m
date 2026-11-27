@@ -207,11 +207,6 @@ static const int ddLogLevel = DDLogLevelWarning;
 
 - (void)setAudioVideoStateWithCallStatus:(CallStatus)status {
     switch (status) {
-        case CallStatusOutgoingVideoBell:
-            self.audioSourceOn = NO;
-            self.videoSourceOn = YES;
-            break;
-            
         case CallStatusOutgoingCall:
         case CallStatusIncomingCall:
         case CallStatusAcceptedIncomingCall:
@@ -226,7 +221,6 @@ static const int ddLogLevel = DDLogLevelWarning;
             self.videoSourceOn = YES;
             break;
             
-        case CallStatusIncomingVideoBell:
         default:
             self.audioSourceOn = NO;
             self.videoSourceOn = NO;

@@ -15,7 +15,6 @@
 #import <Twinme/TLCallReceiver.h>
 #import <Twinme/TLGroup.h>
 #import <Twinme/TLProfile.h>
-#import <Twinme/TLContact.h>
 #import <Twinme/TLSpace.h>
 #import <Twinlife/TLImageService.h>
 
@@ -143,8 +142,9 @@ static const int UPDATE_ORGANIZER_DONE = 1 << 13;
 - (void)onUpdateProfileWithRequestId:(int64_t)requestId profile:(nonnull TLProfile *)profile {
     DDLogVerbose(@"%@ onUpdateProfileWithRequestId: %lld profile: %@", LOG_TAG, requestId, profile);
     
+    // Notify the update if this is our operation or our own profile (pointer comparison is enough).
     int operationId = [self.service getOperation:requestId];
-    if (!operationId) {
+    if (!operationId && ((EditIdentityService *)self.service).profile != profile) {
         return;
     }
     

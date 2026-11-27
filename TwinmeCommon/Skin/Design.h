@@ -1,5 +1,5 @@
 /*
- *  Copyright (c) 2016-2024 twinlife SA.
+ *  Copyright (c) 2016-2026 twinlife SA.
  *  SPDX-License-Identifier: AGPL-3.0-only
  *
  *  Contributors:
@@ -80,6 +80,10 @@ typedef enum {
 
 + (UIColor *)BACKGROUND_COLOR_BLUE;
 
++ (UIColor *)CONTAINER_GRADIENT_COLOR_TOP;
+
++ (UIColor *)CONTAINER_GRADIENT_COLOR_BOTTOM;
+
 + (UIColor *)BACKGROUND_COLOR_GREY;
 
 + (UIColor *)FONT_COLOR_DEFAULT;
@@ -142,7 +146,9 @@ typedef enum {
 
 + (UIColor *)NAVIGATION_BACKGROUND_COLOR;
 
-+ (UIColor *)POPUP_BACKGROUND_COLOR;
++ (UIColor *)BOTTOM_SHEET_BACKGROUND_COLOR;
+
++ (UIColor *)ADD_CONTAINER_BACKGROUND_COLOR;
 
 + (UIColor *)SPLASHSCREEN_LOGO_COLOR;
 
@@ -324,6 +330,8 @@ typedef enum {
 
 + (UIFont *)FONT_MEDIUM54;
 
++ (UIFont *)FONT_MEDIUM84;
+
 + (UIFont *)FONT_MEDIUM_ITALIC28;
 
 + (UIFont *)FONT_MEDIUM_ITALIC36;
@@ -392,6 +400,8 @@ typedef enum {
 
 + (CGFloat)SETTING_SECTION_HEIGHT;
 
++ (CGFloat)SECTION_TAB_HEIGHT;
+
 + (CGFloat)INVITATION_LINE_SPACING;
 
 + (CGFloat)STANDARD_NAVIGATION_BAR_HEIGHT;
@@ -431,6 +441,12 @@ typedef enum {
 + (CGFloat)BUTTON_PADDING;
 
 + (CGFloat)TEXT_PADDING;
+
++ (CGFloat)EMPTY_HEADER_HEIGHT;
+
++ (CGFloat)EMPTY_HEADER_LARGE_HEIGHT;
+
++ (CGFloat)FOOTER_HEIGHT;
 
 //
 // Radius

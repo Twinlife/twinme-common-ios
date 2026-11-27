@@ -36,12 +36,11 @@
 typedef enum {
     CallModeNone,                  // No Audio/Video call (we are ready to make calls).
     CallModeIncomingCall,          // An incoming Audio/Video call (not yet accepted).
-    CallModeIncomingVideoCall,     // Incoming video bell and we are receiving the video track.
+    CallModeIncomingVideoCall,     // An incoming Video call (not yet accepted).
     CallModeAcceptedIncomingCall,  // An incoming Audio/Video call that was accepted (not established yet).
-    CallModeAcceptedIncomingVideoCall, // Incoming video bell call was accepted and we are receiving the video track.
+    CallModeAcceptedIncomingVideoCall, // An incoming Video call that was accepted (not established yet).
     CallModeOutgoingCall,          // An outgoing Audio/Video call (not yet accepted).
     CallModeAcceptedOutgoingCall,  // An outgoing Audio/Video call that was accepted by the peer (not established yet).
-    CallModeInVideoBell,           // Outgoing video bell and we have setup the local video track.
     CallModeInCall,                // Established Audio/Video call (incoming or outgoing).
     CallModeTerminated             // Audio/Video call that is terminated (transient mode until we go in CallModeNone).
 } CallMode;

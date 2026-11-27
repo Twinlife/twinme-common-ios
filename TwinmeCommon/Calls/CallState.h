@@ -23,7 +23,8 @@ typedef enum {
 } TransferDirection;
 
 // Operations on the Call (note: they can override the operations on the CallConnection
-// but we try to avoid that and reserve the first 16 values for the call).
+// but we try to avoid that and reserve the first 20 values for the call).  We should
+// never use these flags on a CallConnection.
 #define WAIT_CONFERENCE                    (1 << 0)
 #define JOIN_CONFERENCE                    (1 << 1)
 #define JOIN_CONFERENCE_DONE               (1 << 2)
@@ -42,6 +43,8 @@ typedef enum {
 #define CALLKIT_DONE                       (1 << 15)
 #define FINISH_CALLKIT                     (1 << 16)
 #define CALL_FILTERED                      (1 << 17)
+#define CREATED_INCOMING_PEER_CONNECTION   (1 << 18)
+#define CREATED_OUTGOING_PEER_CONNECTION   (1 << 19)
 
 @protocol RTC_OBJC_TYPE(RTCVideoRenderer);
 @class TLPeerConnectionService;

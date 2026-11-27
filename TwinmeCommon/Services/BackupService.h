@@ -11,6 +11,7 @@
 #import <Twinlife/TLBackupService.h>
 
 @class TLRestoreContent;
+@class TwinmeApplication;
 @class TLRestoreContentStats;
 
 //
@@ -65,7 +66,7 @@
 
 @interface BackupService : AbstractTwinmeService
 
-- (nonnull instancetype)initWithTwinmeContext:(nonnull TLTwinmeContext *)twinmeContext delegate:(nonnull id<BackupServiceDelegate>)delegate;
+- (nonnull instancetype)initWithTwinmeContext:(nonnull TLTwinmeContext *)twinmeContext twinmeApplication:(nonnull TwinmeApplication *)twinmeApplication delegate:(nonnull id<BackupServiceDelegate>)delegate;
 
 - (void)generateWords;
 

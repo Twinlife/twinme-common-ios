@@ -1,5 +1,5 @@
 /*
- *  Copyright (c) 2015-2024 twinlife SA.
+ *  Copyright (c) 2015-2026 twinlife SA.
  *  SPDX-License-Identifier: AGPL-3.0-only
  *
  *  Contributors:
@@ -31,7 +31,6 @@
 
 @property (readonly) BOOL audio;
 @property (readonly) BOOL video;
-@property (readonly) BOOL videoBell;
 @property BOOL missed;
 
 @end
@@ -52,6 +51,6 @@
 - (void)missedCallNotificationWithOriginator:(nonnull id<TLOriginator>)originator video:(BOOL)video;
 
 /// Create an incoming call notification for an audio/video call to the given contact.
-- (nullable IncomingCallNotification *)createIncomingCallNotificationWithOriginator:(nonnull id<TLOriginator>)originator notificationId:(nonnull NSUUID *)peerConnectionId audio:(BOOL)audio video:(BOOL)video videoBell:(BOOL)videoBell;
+- (nullable IncomingCallNotification *)createIncomingCallNotificationWithOriginator:(nonnull id<TLOriginator>)originator notificationId:(nonnull NSUUID *)peerConnectionId audio:(BOOL)audio video:(BOOL)video;
 
 @end

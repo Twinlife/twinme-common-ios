@@ -1,5 +1,5 @@
 /*
- *  Copyright (c) 2014-2024 twinlife SA.
+ *  Copyright (c) 2014-2026 twinlife SA.
  *  SPDX-License-Identifier: AGPL-3.0-only
  *
  *  Contributors:
@@ -37,6 +37,7 @@
 @property (nonatomic, readonly, nonnull) CallService *callService;
 @property (nonatomic, readonly, nullable) AccountMigrationService *accountMigrationService;
 @property (nonatomic, nullable) UIWindow *window;
+@property (nonatomic) BOOL openedApplicationFromNotification;
 
 - (void)registerNotification:(nonnull UIApplication *)application;
 

@@ -691,11 +691,7 @@ static const int GET_DESCRIPTOR_DONE = 1 << 24;
 - (void)listAnnotationsWithDescriptorId:(nonnull TLDescriptorId *)descriptorId withBlock:(nonnull void (^)(NSDictionary<NSUUID *, NSArray<TLDescriptorAnnotationPair*> *> * _Nonnull list))block {
     DDLogVerbose(@"%@ listAnnotationsWithDescriptorId: %@", LOG_TAG, descriptorId);
 
-    [self.twinmeContext listAnnotationsWithDescriptorId:descriptorId withBlock:^(NSDictionary<NSUUID *, NSArray<TLDescriptorAnnotationPair*> *> * _Nonnull list) {
-        dispatch_async(dispatch_get_main_queue(), ^{
-            block(list);
-        });
-    }];
+    [self.twinmeContext listAnnotationsWithDescriptorId:descriptorId withBlock:block];
 }
 
 - (void)dispose {

@@ -15,6 +15,7 @@
 #import <Twinlife/TLVerifyReport.h>
 #import <Twinme/TLTwinmeContext.h>
 #import "MnemonicCodeUtils.h"
+#import "TwinmeApplication.h"
 #import <Twinme/TLSpaceSettings.h>
 #import <Twinme/TLSpace.h>
 #import <Twinme/TLProfile.h>
@@ -37,6 +38,7 @@ static const int ddLogLevel = DDLogLevelWarning;
 @interface BackupService ()
 
 @property (nonatomic, nullable) TLBackupService *backupService;
+@property (nonatomic, nonnull, readonly) TwinmeApplication *twinmeApplication;
 @property (nonatomic, nonnull, readonly) MnemonicCodeUtils *mnemonicCodeUtils;
 
 @property (nonatomic, nonnull, readonly) BackupServiceListener *backupServiceDelegate;
@@ -296,12 +298,13 @@ static const int ddLogLevel = DDLogLevelWarning;
 
 @implementation BackupService
 
-- (nonnull instancetype)initWithTwinmeContext:(nonnull TLTwinmeContext *)twinmeContext delegate:(nonnull id<BackupServiceDelegate>)delegate {
-    DDLogVerbose(@"%@ initWithTwinmeContext: %@ delegate: %@", LOG_TAG, twinmeContext, delegate);
+- (nonnull instancetype)initWithTwinmeContext:(nonnull TLTwinmeContext *)twinmeContext twinmeApplication:(nonnull TwinmeApplication *)twinmeApplication delegate:(nonnull id<BackupServiceDelegate>)delegate {
+    DDLogVerbose(@"%@ initWithTwinmeContext: %@ twinmeApplication: %@ delegate: %@", LOG_TAG, twinmeContext, twinmeApplication, delegate);
 
     self = [super initWithTwinmeContext:twinmeContext tag:LOG_TAG delegate:delegate];
     
     if (self) {
+        _twinmeApplication = twinmeApplication;
         _backupServiceDelegate = [[BackupServiceListener alloc] initWithService:self];
         _mnemonicCodeUtils = [[MnemonicCodeUtils alloc] init];
         _supportedSchemaIds = @[
@@ -503,6 +506,12 @@ static const int ddLogLevel = DDLogLevelWarning;
 
     self.restoreState = TLRestoreStateTerminated;
     self.terminateReason = terminateReason;
+    
+    // Only a restore terminates with a success: a verify terminates with its report,
+    // so we can safely disable the welcome screen.
+    if (terminateReason == TLBackupServiceTerminateReasonSuccess) {
+        [self.twinmeApplication hideWelcomeScreen];
+    }
     
     if ([(id)self.delegate respondsToSelector:@selector(onTerminateRestoreWithTerminateReason:)]) {
         dispatch_async(dispatch_get_main_queue(), ^{

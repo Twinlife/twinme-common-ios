@@ -21,6 +21,8 @@
 
 - (void)onUpdateDescriptor:(nonnull TLDescriptor *)descriptor;
 
+@optional - (void)onGetGroupMembers:(nullable NSMutableArray<TLGroupMember *> *)members;
+
 @end
 
 //
@@ -36,5 +38,7 @@
 - (void)listAnnotationsWithDescriptorId:(nonnull TLDescriptorId *)descriptorId withBlock:(nonnull void (^)(NSDictionary<NSUUID *, NSArray<TLDescriptorAnnotationPair*> *> * _Nonnull list))block;
 
 - (void)updateDescriptor:(nonnull TLDescriptorId *)descriptorId allowCopy:(BOOL)allowCopy;
+
+- (void)getGroupMembers:(nonnull id<TLOriginator>)group;
 
 @end

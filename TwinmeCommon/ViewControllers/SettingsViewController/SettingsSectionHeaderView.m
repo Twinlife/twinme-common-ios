@@ -1,5 +1,5 @@
 /*
- *  Copyright (c) 2019-2022 twinlife SA.
+ *  Copyright (c) 2019-2026 twinlife SA.
  *  SPDX-License-Identifier: AGPL-3.0-only
  *
  *  Contributors:
@@ -8,7 +8,7 @@
 
 #import <CocoaLumberjack.h>
 
-#import "SettingsSectionHeaderCell.h"
+#import "SettingsSectionHeaderView.h"
 
 #import <Utils/NSString+Utils.h>
 
@@ -22,10 +22,10 @@ static const int ddLogLevel = DDLogLevelWarning;
 #endif
 
 //
-// Interface: SettingsSectionHeaderCell
+// Interface: SettingsSectionHeaderView
 //
 
-@interface SettingsSectionHeaderCell()
+@interface SettingsSectionHeaderView()
 
 @property (weak, nonatomic) IBOutlet NSLayoutConstraint *titleLeadingConstraint;
 @property (weak, nonatomic) IBOutlet NSLayoutConstraint *titleTrailingConstraint;
@@ -40,22 +40,22 @@ static const int ddLogLevel = DDLogLevelWarning;
 @end
 
 //
-// Implementation: SettingsSectionHeaderCell
+// Implementation: SettingsSectionHeaderView
 //
 
 #undef LOG_TAG
-#define LOG_TAG @"SettingsSectionHeaderCell"
+#define LOG_TAG @"SettingsSectionHeaderView"
 
-@implementation SettingsSectionHeaderCell
+@implementation SettingsSectionHeaderView
 
 - (void)awakeFromNib {
     DDLogVerbose(@"%@ awakeFromNib", LOG_TAG);
     
     [super awakeFromNib];
     
-    self.selectionStyle = UITableViewCellSelectionStyleNone;
-    
-    self.contentView.backgroundColor = Design.WHITE_COLOR;
+    self.backgroundView = [[UIView alloc] initWithFrame:self.bounds];
+    self.backgroundView.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
+    self.backgroundView.backgroundColor = Design.WHITE_COLOR;
     
     self.titleLeadingConstraint.constant *= Design.WIDTH_RATIO;
     self.titleTrailingConstraint.constant *= Design.WIDTH_RATIO;
@@ -116,7 +116,7 @@ static const int ddLogLevel = DDLogLevelWarning;
         self.badgeLabel.hidden = YES;
     }
     
-    self.contentView.backgroundColor = backgroundColor;
+    self.backgroundView.backgroundColor = backgroundColor;
     self.separatorView.hidden = hideSeparator;
     
     [self updateFont];

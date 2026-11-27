@@ -10,7 +10,6 @@
 #define CALL_VIDEO          0x04
 #define CALL_ACCEPTED       0x08
 #define CALL_ACTIVE         0x10
-#define CALL_BELL           0x20
 #define CALL_TERMINATED     0x40
 #define CALL_PEER_ON_HOLD   0x80
 #define CALL_ON_HOLD        0x100
@@ -29,22 +28,16 @@ typedef enum {
     // An incoming Video call (not yet accepted).
     CallStatusIncomingVideoCall = CALL_INCOMING | CALL_VIDEO,
 
-    // Incoming video bell and we are receiving the video track.
-    CallStatusIncomingVideoBell = CALL_INCOMING | CALL_BELL,
-
     // An outgoing Audio call (not yet accepted).
     CallStatusOutgoingCall = CALL_OUTGOING,
 
     // An outgoing Video call (not yet accepted).
     CallStatusOutgoingVideoCall = CALL_OUTGOING | CALL_VIDEO,
 
-    // An outgoing Video bell (not yet accepted).
-    CallStatusOutgoingVideoBell = CALL_OUTGOING | CALL_BELL,
-
     // An incoming Audio/Video call that was accepted (not established yet).
     CallStatusAcceptedIncomingCall = CALL_INCOMING | CALL_ACCEPTED,
 
-    // Incoming video bell call was accepted and we are receiving the video track.
+    // An incoming Video call that was accepted (not established yet).
     CallStatusAcceptedIncomingVideoCall = CALL_INCOMING | CALL_ACCEPTED | CALL_VIDEO,
 
     // An outgoing Audio call that was accepted by the peer (not established yet).
@@ -52,9 +45,6 @@ typedef enum {
 
     // An outgoing Video call that was accepted by the peer (not established yet).
     CallStatusAcceptedOutgoingVideoCall = CALL_OUTGOING | CALL_ACCEPTED | CALL_VIDEO,
-
-    // Outgoing video bell and we have setup the local video track.
-    CallStatusInVideoBell = CALL_INCOMING | CALL_VIDEO | CALL_BELL,
 
     // Established Audio call (incoming or outgoing).
     CallStatusInCall = CALL_ACTIVE,

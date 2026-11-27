@@ -1,5 +1,5 @@
 /*
- *  Copyright (c) 2022-2025 twinlife SA.
+ *  Copyright (c) 2022-2026 twinlife SA.
  *  SPDX-License-Identifier: AGPL-3.0-only
  *
  *  Contributors:
@@ -481,30 +481,6 @@ static TLBinaryPacketIQSerializer *IQ_CAMERA_RESPONSE_SERIALIZER = nil;
     return result;
 }
 
-- (BOOL)retryOperation:(int)operation {
-
-    // The retryState defines the operations that could be retried if they failed.
-    // The operation can be retried only once.
-    BOOL result;
-    @synchronized (self) {
-        result = (self.retryState & self.state & operation) != 0;
-        if (result) {
-            self.retryState &= ~operation;
-            self.failState |= operation;
-            
-            // If the operation is ready, retry it.
-            if (operation & self.pendingState) {
-                self.state &= ~operation;
-                self.pendingState &= ~operation;
-            }
-        }
-    }
-
-    DDLogVerbose(@"%@ retryOperation: 0x%x => %@ state: 0x%x", LOG_TAG, operation, result ? @"YES" : @"NO", self.state);
-
-    return result;
-}
-
 - (BOOL)isDoneOperation:(int)operation readyFor:(int)readyFor {
 
     // The retryState defines the operations that could be retried if they failed.
@@ -600,7 +576,17 @@ static TLBinaryPacketIQSerializer *IQ_CAMERA_RESPONSE_SERIALIZER = nil;
 - (void)initSourcesAfterOperation:(int)operation {
     DDLogVerbose(@"%@ initSourcesAfterOperation", LOG_TAG);
 
-    self.callStatus = self.call.status;
+    // Refresh the connection status from the call status but keep the direction (incoming/outgoing) of this connection.
+    // The call status is computed from the first active connection: in a group call that we joined from an incoming
+    // call, the outgoing P2P connections made to the other members must never be seen as incoming P2P connections
+    // (onOperationWithConnection would re-create them as incoming P2P connections).
+    CallStatus callStatus = self.call.status;
+    @synchronized (self) {
+        if (!CALL_IS_TERMINATED(callStatus)) {
+            callStatus = (callStatus & ~(CALL_INCOMING | CALL_OUTGOING)) | (self.callStatus & (CALL_INCOMING | CALL_OUTGOING));
+        }
+        self.callStatus = callStatus;
+    }
     // The initSources can be made only when the incoming peer connection is created.
     if (self.peerConnectionId && [self isDoneOperation:operation]) {
         [self.peerConnectionService initSourcesWithPeerConnectionId:self.peerConnectionId audioOn:self.call.audioSourceOn videoOn:self.call.videoSourceOn];
@@ -651,9 +637,6 @@ static TLBinaryPacketIQSerializer *IQ_CAMERA_RESPONSE_SERIALIZER = nil;
         if (participant) {
             trackKind = [participant addWithTrack:track];
             if (trackKind == CallTrackKindVideo) {
-                if (self.callStatus == CallStatusIncomingVideoBell) {
-                    self.callStatus = CallStatusIncomingVideoCall;
-                }
                 participant.isVideoMute = NO;
             } else if (trackKind == CallTrackKindAudio) {
                 participant.isAudioMute = NO;

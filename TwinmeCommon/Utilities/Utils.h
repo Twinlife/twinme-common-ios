@@ -34,5 +34,11 @@
 /// Play haptic feedback with given style and hapticFeedbackMode
 + (void)hapticFeedback:(UIImpactFeedbackStyle)style;
 
+/// Returns UIModalPresentationFormSheet for iPad or Mac device else UIModalPresentationOverFullScreen
++ (UIModalPresentationStyle)modalPresentationStyle;
+
+/// Returns true if UIDevice.currentDevice.userInterfaceIdiom == UIUserInterfaceIdiomPhone
++ (BOOL)isPhoneInterface;
+
 @end
 

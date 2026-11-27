@@ -11,6 +11,7 @@ typedef NS_ENUM(NSInteger, SoundEffectType) {
     SoundEffectTypeNewMessage,
     SoundEffectTypeDeleteMessage,
     SoundEffectTypeEmoji,
+    SoundEffectTypeCongratulations,
     SoundEffectTypeJoinCall
 };
 

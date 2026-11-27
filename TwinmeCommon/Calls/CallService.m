@@ -57,8 +57,8 @@
 #import "CallState.h"
 
 #if 0
-//static const int ddLogLevel = DDLogLevelVerbose;
-static const int ddLogLevel = DDLogLevelInfo;
+static const int ddLogLevel = DDLogLevelVerbose;
+// static const int ddLogLevel = DDLogLevelInfo;
 #else
 static const int ddLogLevel = DDLogLevelWarning;
 #endif
@@ -188,6 +188,8 @@ typedef void (^CallStartedAction) (BOOL success);
 @property (nonatomic, nullable) CallState *activeCall;
 @property (nonatomic, nullable) CallState *holdCall;
 @property (nonatomic, nullable) NSUUID *peerConnectionIdTerminated;
+/// Transfer take-call connection declined from the session-initiate before PushKit reported it: ignore the PushKit invocation.
+@property (nonatomic, nullable) NSUUID *declinedTransferPeerConnectionId;
 @property (nonatomic) int nextParticipantId;
 @property (nonatomic, nullable) AudioDevice *currentAudioDevice;
 
@@ -924,7 +926,7 @@ TL_CREATE_ASSERT_POINT(CALLKIT_RESET, 4109);
     configuration.iconTemplateImageData = UIImagePNGRepresentation([UIImage imageNamed:@"call_kit_icon.png"]);
     configuration.supportsVideo = YES;
     
-    BOOL enable = [self.twinmeApplication hasSoundEnable] && [self.twinmeApplication hasNotificationSoundWithType:video ? NotificationSoundTypeVideoCall : NotificationSoundTypeAudioCall];
+    BOOL enable = [self.twinmeApplication hasNotificationSoundWithType:video ? NotificationSoundTypeVideoCall : NotificationSoundTypeAudioCall];
     
     NotificationSound *notificationCallSound = [self.twinmeApplication getNotificationSoundWithType:video ? NotificationSoundTypeVideoCall:NotificationSoundTypeAudioCall];
     
@@ -1168,9 +1170,7 @@ TL_CREATE_ASSERT_POINT(CALLKIT_RESET, 4109);
     DDLogInfo(@"%@ startCallWithPeerConnectionId: %@ originator: %@ offer: %@ inBackground: %@ fromPushKit: %@", LOG_TAG, peerConnectionId, originator.name, offer, inBackground ? @"YES" : @"NO", fromPushKit ? @"YES" : @"NO");
     
     CallStatus mode;
-    if (offer.videoBell) {
-        mode = CallStatusIncomingVideoBell;
-    } else if (offer.video) {
+    if (offer.video) {
         mode = CallStatusIncomingVideoCall;
     } else {
         mode = CallStatusIncomingCall;
@@ -1183,6 +1183,7 @@ TL_CREATE_ASSERT_POINT(CALLKIT_RESET, 4109);
     BOOL video = CALL_IS_VIDEO(mode);
     CallConnection *connection;
     CallState *call;
+    CallState *declinedTransferCall = nil;
     @synchronized (self) {
         connection = self.peers[peerConnectionId];
         call = self.activeCall;
@@ -1194,17 +1195,45 @@ TL_CREATE_ASSERT_POINT(CALLKIT_RESET, 4109);
         // from the session-initiate event, but in other cases this is the opposite!
         // When we are called from PushKit first, it could happen that the PeerConnectionService
         // does not yet know the P2P connection id and it will reject the createIncomingPeerConnection call!
-        if (connection) {
+        if (fromPushKit && [peerConnectionId isEqual:self.declinedTransferPeerConnectionId]) {
+            // The session-initiate was handled first and we declined the transfer: don't create a call,
+            // the mustTerminate path below honors the PushKit+CallKit obligation and ends the CallKit call at once.
+            self.declinedTransferPeerConnectionId = nil;
+            mustTerminate = YES;
+            reason = TLPeerConnectionServiceTerminateReasonDecline;
+
+        } else if (connection) {
             if (!fromPushKit && [connection isDoneOperation:CREATE_INCOMING_PEER_CONNECTION_DONE readyFor:CREATE_INCOMING_PEER_CONNECTION]) {
                 return;
             }
+
+            // PushKit was handled first and created a CallState for this connection without knowing the offer.
+            // The browser wants to take over our active call, but we have none: decline the transfer and
+            // terminate the CallState so that the CallKit call is ended.
+            CallState *transferCall = connection.call;
+            if (!fromPushKit && offer.transfer && offer.transferTakeCall && transferCall && [transferCall.callKitUUID isEqual:peerConnectionId]) {
+                CallState *otherCall = transferCall == self.activeCall ? self.holdCall : self.activeCall;
+                if (!otherCall || [otherCall status] == CallStatusTerminated) {
+                    declinedTransferCall = transferCall;
+                }
+            }
+
+            if (!declinedTransferCall) {
+                // It is critical that we make a call to CallKit API otherwise iOS 13 will kill us.
+                // The call to reportNewIncomingCallWithUUID() could have been made before when
+                // the session-initiate event was handled before the pushKit operation.
+                callIsKnown = call && [call checkOperation:CALLKIT_DONE] == NO;
+                mustTerminate = call == nil;
+            }
             
-            // It is critical that we make a call to CallKit API otherwise iOS 13 will kill us.
-            // The call to reportNewIncomingCallWithUUID() could have been made before when
-            // the session-initiate event was handled before the pushKit operation.
-            callIsKnown = call && [call checkOperation:CALLKIT_DONE] == NO;
-            mustTerminate = call == nil;
-            
+        } else if (offer.transfer && offer.transferTakeCall && (!call || [call status] == CallStatusTerminated)) {
+            // The browser wants to take over our active call, but we have none: reject the transfer.
+            // Remember the connection so that a later PushKit invocation for it does not create a call.
+            // When we come from PushKit, the mustTerminate path below still honors the CallKit obligation.
+            self.declinedTransferPeerConnectionId = peerConnectionId;
+            mustTerminate = YES;
+            reason = TLPeerConnectionServiceTerminateReasonDecline;
+
         } else if (call && [call status] != CallStatusTerminated) {
             if ([call isCallWithGroupMember:originator]) {
                 // We must not create the CallConnection if we have an incoming group call (see below)
@@ -1313,6 +1342,12 @@ TL_CREATE_ASSERT_POINT(CALLKIT_RESET, 4109);
                 [self setSpeaker:speaker];
             }
         }
+    }
+
+    if (declinedTransferCall) {
+        // Terminate through the CallState: the P2P connection is declined and the CallKit call is ended.
+        [self terminateCallWithCall:declinedTransferCall terminateReason:TLPeerConnectionServiceTerminateReasonDecline];
+        return;
     }
 
     // Setup to listen for events on the peer connection in case it terminates before it is accepted.
@@ -1426,28 +1461,7 @@ TL_CREATE_ASSERT_POINT(CALLKIT_RESET, 4109);
             [self activateAudioWithCall:call];
         }
         
-        if (mode != CallStatusIncomingVideoBell) {
-            self.notification = [self.notificationCenter createIncomingCallNotificationWithOriginator:originator notificationId:call.callKitUUID audio:YES video:video videoBell:NO];
-        } else {
-            
-            dispatch_async(dispatch_get_main_queue(), ^{
-                ApplicationDelegate *delegate = (ApplicationDelegate *)[[UIApplication sharedApplication] delegate];
-                MainViewController *mainViewController = delegate.mainViewController;
-                
-                UIViewController *topViewController = [UIViewController topViewController];
-                if (topViewController.presentingViewController) {
-                    [topViewController dismissViewControllerAnimated:NO completion:^{
-                    }];
-                } else if (topViewController.presentedViewController) {
-                    [topViewController.presentedViewController dismissViewControllerAnimated:NO completion:^{
-                    }];
-                }
-                CallViewController *callViewController = (CallViewController *)[[UIStoryboard storyboardWithName:@"Call" bundle:nil] instantiateViewControllerWithIdentifier:@"CallViewController"];
-                self.viewController = callViewController;
-                [callViewController initCallWithOriginator:call.originator isVideoCall:CALL_IS_VIDEO(mode)];
-                [mainViewController.selectedViewController pushViewController:callViewController animated:NO];
-            });
-        }
+        self.notification = [self.notificationCenter createIncomingCallNotificationWithOriginator:originator notificationId:call.callKitUUID audio:YES video:video];
 
         [self onOperationWithCallState:call];
         if (connection) {
@@ -1786,7 +1800,7 @@ TL_CREATE_ASSERT_POINT(CALLKIT_RESET, 4109);
     } else {
         repeat = YES;
         category = AVAudioSessionCategoryPlayback;
-        enable = [self.twinmeApplication hasSoundEnable] && [self.twinmeApplication hasNotificationSoundWithType:type];
+        enable = [self.twinmeApplication hasNotificationSoundWithType:type];
     }
     if (enable) {
         self.notificationSound = [self.twinmeApplication getNotificationSoundWithType:type];
@@ -1848,16 +1862,11 @@ TL_CREATE_ASSERT_POINT(CALLKIT_RESET, 4109);
         call.acceptTime = [[NSDate date] timeIntervalSince1970] * 1000L;
     }
 
-    if (status == CallStatusIncomingVideoBell) {
-        [connection initSourcesAfterOperation:CREATED_PEER_CONNECTION];
-        [self onChangeConnectionStateWithConnection:connection state:connection.connectionState];
-    } else {
-        [self stopRingtone];
-        
-        [connection setTimerWithStatus:CALL_TO_ACCEPTED(status) delay:CONNECT_TIMEOUT];
+    [self stopRingtone];
+    
+    [connection setTimerWithStatus:CALL_TO_ACCEPTED(status) delay:CONNECT_TIMEOUT];
 
-        [self onOperationWithConnection:connection];
-    }
+    [self onOperationWithConnection:connection];
     
     if (switchCall) {
         [self switchCall];
@@ -2326,7 +2335,7 @@ TL_CREATE_ASSERT_POINT(CALLKIT_RESET, 4109);
     
     if (CALL_IS_OUTGOING(callStatus)) {
 
-        if (![call isDoneOperation:CREATE_OUTGOING_PEER_CONNECTION_DONE]) {
+        if (![call isDoneOperation:CREATED_OUTGOING_PEER_CONNECTION]) {
             // This call has no accepted peer connection, nothing to do yet.
             return;
         }
@@ -2346,7 +2355,7 @@ TL_CREATE_ASSERT_POINT(CALLKIT_RESET, 4109);
             [[self.twinmeContext getPeerConnectionService] sendDeviceRingingWithPeerConnectionId:call.initialConnection.peerConnectionId];
         }
         
-        if (![call isDoneOperation:CREATE_INCOMING_PEER_CONNECTION_DONE]) {
+        if (![call isDoneOperation:CREATED_INCOMING_PEER_CONNECTION]) {
             // This call has no accepted peer connection, nothing to do yet.
             return;
         }
@@ -2398,7 +2407,7 @@ TL_CREATE_ASSERT_POINT(CALLKIT_RESET, 4109);
         if ([connection checkOperation:CREATE_OUTGOING_PEER_CONNECTION]) {
             TLTwincodeOutbound *peerTwincodeOutbound = originator.peerTwincodeOutbound;
                 
-            TLOffer *offer = [[TLOffer alloc] initWithAudio:YES video:CALL_IS_VIDEO(callStatus) videoBell:callStatus == CallStatusOutgoingVideoBell data:YES];
+            TLOffer *offer = [[TLOffer alloc] initWithAudio:YES video:CALL_IS_VIDEO(callStatus) data:YES];
             if ([call isGroupCall]) {
                 offer.group = YES;
             }
@@ -2407,8 +2416,6 @@ TL_CREATE_ASSERT_POINT(CALLKIT_RESET, 4109);
             TLNotificationContent* notification;
             if (!CALL_IS_VIDEO(callStatus)) {
                 notification = [[TLNotificationContent alloc] initWithPriority:TLPeerConnectionServiceNotificationPriorityHigh operation:TLPeerConnectionServiceNotificationOperationAudioCall timeToLive:0];
-            } else if (callStatus == CallStatusOutgoingVideoBell) {
-                notification = [[TLNotificationContent alloc] initWithPriority:TLPeerConnectionServiceNotificationPriorityHigh operation:TLPeerConnectionServiceNotificationOperationVideoBell timeToLive:0];
             } else {
                 notification = [[TLNotificationContent alloc] initWithPriority:TLPeerConnectionServiceNotificationPriorityHigh operation:TLPeerConnectionServiceNotificationOperationVideoCall timeToLive:0];
             }
@@ -2420,11 +2427,19 @@ TL_CREATE_ASSERT_POINT(CALLKIT_RESET, 4109);
 
     // We can call createIncomingPeerConnectionWithPeerConnectionId() only for an incoming call.
     // The call must be accepted (manually or automatically, see startCallWithPeerConnectionId).
-    if (CALL_IS_INCOMING(callStatus) && CALL_IS_ACCEPTED(callStatus)) {
+    // A connection that created its outgoing P2P connection (ie, a group call member that we called)
+    // is never an incoming P2P connection even if its status was refreshed from an incoming call status.
+    if (CALL_IS_INCOMING(callStatus) && CALL_IS_ACCEPTED(callStatus) && ![connection isDoneOperation:CREATE_OUTGOING_PEER_CONNECTION_DONE]) {
+
+        // The call was received by PushKit and is now accepted from CallKit but we have not yet received the
+        // session-initiate from the signaling server, we must wait until it is received.
+        if (![connection isDoneOperation:CREATE_INCOMING_PEER_CONNECTION] && ![[self.twinmeContext getPeerConnectionService] getPeerIdWithPeerConnectionId:connection.peerConnectionId]) {
+            return;
+        }
         if ([connection checkOperation:CREATE_INCOMING_PEER_CONNECTION]) {
             TLOffer *offer = [[self.twinmeContext getPeerConnectionService] getPeerOfferWithPeerConnectionId:connection.peerConnectionId];
             if (!offer) {
-                offer = [[TLOffer alloc] initWithAudio:call.audioSourceOn video:call.videoSourceOn videoBell:callStatus == CallStatusIncomingVideoBell data:YES];
+                offer = [[TLOffer alloc] initWithAudio:call.audioSourceOn video:call.videoSourceOn data:YES];
             } else {
                 if ([connection isTransferConnection] == TransferConnectionYes) {
                     if (call.transferDirection == TO_BROWSER){
@@ -2732,15 +2747,13 @@ TL_CREATE_ASSERT_POINT(CALLKIT_RESET, 4109);
             continue;
         }
 
-        TLOffer *offer = [[TLOffer alloc] initWithAudio:YES video:CALL_IS_VIDEO(callStatus) videoBell:NO data:YES];
+        TLOffer *offer = [[TLOffer alloc] initWithAudio:YES video:CALL_IS_VIDEO(callStatus) data:YES];
         offer.group = YES;
         TLOfferToReceive *offerToReceive = [[TLOfferToReceive alloc] initWithAudio:YES video:CALL_IS_VIDEO(callStatus) data:YES];
         
         TLNotificationContent* notification;
         if (!CALL_IS_VIDEO(callStatus)) {
             notification = [[TLNotificationContent alloc] initWithPriority:TLPeerConnectionServiceNotificationPriorityHigh operation:TLPeerConnectionServiceNotificationOperationAudioCall timeToLive:0];
-        } else if (callStatus == CallStatusOutgoingVideoBell) {
-            notification = [[TLNotificationContent alloc] initWithPriority:TLPeerConnectionServiceNotificationPriorityHigh operation:TLPeerConnectionServiceNotificationOperationVideoBell timeToLive:0];
         } else {
             notification = [[TLNotificationContent alloc] initWithPriority:TLPeerConnectionServiceNotificationPriorityHigh operation:TLPeerConnectionServiceNotificationOperationVideoCall timeToLive:0];
         }
@@ -2842,13 +2855,13 @@ TL_CREATE_ASSERT_POINT(CALLKIT_RESET, 4109);
     CallState *call = connection.call;
     [connection checkOperation:CREATE_INCOMING_PEER_CONNECTION_DONE];
     [connection checkOperation:CREATED_PEER_CONNECTION];
-    [call checkOperation:CREATE_INCOMING_PEER_CONNECTION_DONE];
+    [call checkOperation:CREATED_INCOMING_PEER_CONNECTION];
     
     if (call.transferDirection == TO_BROWSER && connection.isTransferConnection == TransferConnectionYes) {
         [call sendPrepareTransfer];
     }
     
-    if ([call isDoneOperation:JOIN_CONFERENCE] && [call checkOperation:CREATE_OUTGOING_PEER_CONNECTION_DONE]) {
+    if ([call isDoneOperation:JOIN_CONFERENCE] && [call checkOperation:CREATED_OUTGOING_PEER_CONNECTION]) {
 
         // Start the call through CallKit so that it is aware of the outgoing call and it knows the peer connection ID.
         // We must do this only for the first P2P connection of a group call.
@@ -2894,7 +2907,7 @@ TL_CREATE_ASSERT_POINT(CALLKIT_RESET, 4109);
     CallState *call = connection.call;
     [connection checkOperation:CREATE_OUTGOING_PEER_CONNECTION_DONE];
     [connection checkOperation:CREATED_PEER_CONNECTION];
-    BOOL firstOutgoing = [call checkOperation:CREATE_OUTGOING_PEER_CONNECTION_DONE];
+    BOOL firstOutgoing = [call checkOperation:CREATED_OUTGOING_PEER_CONNECTION];
 
     if (errorCode == TLBaseServiceErrorCodeSuccess && peerConnectionId) {
         @synchronized (self) {
@@ -3303,56 +3316,18 @@ TL_CREATE_ASSERT_POINT(CALLKIT_RESET, 4109);
         self.restarted = true;
         return;
     }
-    
-    TLPeerConnectionServiceTerminateReason terminateReason = TLPeerConnectionServiceTerminateReasonSuccess;
-    switch (operationId) {
-        case CREATE_INCOMING_PEER_CONNECTION:
-            switch (errorCode) {
-                case TLBaseServiceErrorCodeItemNotFound:
-                    // Sometimes the createIncomingPeerConnectionWithRequestId() fails when the incoming
-                    // call was initiated from PushKit.  We have to wait that the PeerConnectionService
-                    // is aware of the P2P connection, mark the connection and retry if we are in this case
-                    // (See startCallWithPeerConnectionId).
-                    if ([connection retryOperation:CREATE_INCOMING_PEER_CONNECTION]) {
-                        [self onOperationWithConnection:connection];
-                        return;
-                    }
-                    terminateReason = TLPeerConnectionServiceTerminateReasonGone;
-                    break;
 
-                case TLBaseServiceErrorCodeNoPrivateKey:
-                    terminateReason = TLPeerConnectionServiceTerminateReasonNoPrivateKey;
-                    break;
+    TL_ASSERT_TRUE(self.twinmeContext, operationId != CREATE_INCOMING_PEER_CONNECTION && operationId != CREATE_OUTGOING_PEER_CONNECTION, [CallsAssertPoint UNKNOWN_ERROR], [TLAssertValue initWithNumber:operationId], [TLAssertValue initWithPeerConnectionId:connection.peerConnectionId], [TLAssertValue initWithErrorCode:errorCode]);
 
-                case TLBaseServiceErrorCodeDecryptError:
-                case TLBaseServiceErrorCodeBadEncryptionFormat:
-                    terminateReason = TLPeerConnectionServiceTerminateReasonDecryptError;
-                    break;
-
-                default:
-                    break;
-            }
-            break;
-            
-        case CREATE_OUTGOING_PEER_CONNECTION:
-            if (errorCode == TLBaseServiceErrorCodeItemNotFound) {
-                terminateReason = TLPeerConnectionServiceTerminateReasonGone;
-            }
-            return;
-    }
-    if (terminateReason != TLPeerConnectionServiceTerminateReasonSuccess) {
-        [connection terminateWithTerminateReason:terminateReason];
-        [self onTerminatePeerConnectionWithConnection:connection terminateReason:terminateReason];
-
-    } else {
-        [self.twinmeContext assertionWithAssertPoint:[CallsAssertPoint UNKNOWN_ERROR], [TLAssertValue initWithLine:__LINE__], [TLAssertValue initWithOperationId:operationId], [TLAssertValue initWithErrorCode:errorCode], nil];
-        
-        [self onTerminatePeerConnectionWithConnection:connection terminateReason:TLPeerConnectionServiceTerminateReasonGeneralError];
-    }
+    TLPeerConnectionServiceTerminateReason terminateReason = [TLPeerConnectionService toTerminateReason:errorCode];
+    [connection terminateWithTerminateReason:terminateReason];
+    [self onTerminatePeerConnectionWithConnection:connection terminateReason:terminateReason];
     [self onOperationWithConnection:connection];
 }
 
 - (void)onErrorWithCall:(nonnull CallState *)call operationId:(int)operationId errorCode:(TLBaseServiceErrorCode)errorCode errorParameter:(NSString *)errorParameter {
+    DDLogInfo(@"%@ onErrorWithCall: %@ operationId: %d errorCode: %d errorParameter: %@", LOG_TAG, call, operationId, errorCode, errorParameter);
+
     if (errorCode == TLBaseServiceErrorCodeTwinlifeOffline) {
         self.restarted = true;
         return;
@@ -3383,7 +3358,7 @@ TL_CREATE_ASSERT_POINT(CALLKIT_RESET, 4109);
     [self onOperationWithCallState:call];
 }
 
-- (void) onTransferDone {
+- (void)onTransferDone {
     DDLogVerbose(@"%@ onTransferDone", LOG_TAG);
 
     [self terminateCallWithTerminateReason:TLPeerConnectionServiceTerminateReasonTransferDone];

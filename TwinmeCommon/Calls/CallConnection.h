@@ -1,5 +1,5 @@
 /*
- *  Copyright (c) 2022-2025 twinlife SA.
+ *  Copyright (c) 2022-2026 twinlife SA.
  *  SPDX-License-Identifier: AGPL-3.0-only
  *
  *  Contributors:
@@ -25,18 +25,17 @@ typedef NS_OPTIONS(NSInteger, CameraControlMode) {
 #define INCOMING_CALL_TIMEOUT 30.0 // 30s
 #define OUTGOING_CALL_TIMEOUT (INCOMING_CALL_TIMEOUT+15.0) // Give 15s more to deliver the push and wakeup the device.
 
-
 // Operations on the CallConnection (note: they can override the operations on the CallState
-// but we try to avoid that and start at 16).
-#define CREATE_OUTGOING_PEER_CONNECTION          (1 << 16)
-#define CREATE_OUTGOING_PEER_CONNECTION_DONE     (1 << 17)
-#define CREATE_INCOMING_PEER_CONNECTION          (1 << 18)
-#define CREATE_INCOMING_PEER_CONNECTION_DONE     (1 << 19)
-#define INIT_AUDIO_CONNECTION                    (1 << 20)
-#define CREATED_PEER_CONNECTION                  (1 << 21)
-#define JOIN_CALL_ROOM                           (1 << 22)
-#define INVITE_CALL_ROOM                         (1 << 23)
-#define GET_PARTICIPANT_AVATAR                   (1 << 24)
+// but we try to avoid that and start at 20).  We should never use these flags on a CallState.
+#define CREATE_OUTGOING_PEER_CONNECTION          (1 << 20)
+#define CREATE_OUTGOING_PEER_CONNECTION_DONE     (1 << 21)
+#define CREATE_INCOMING_PEER_CONNECTION          (1 << 22)
+#define CREATE_INCOMING_PEER_CONNECTION_DONE     (1 << 23)
+#define INIT_AUDIO_CONNECTION                    (1 << 24)
+#define CREATED_PEER_CONNECTION                  (1 << 25)
+#define JOIN_CALL_ROOM                           (1 << 26)
+#define INVITE_CALL_ROOM                         (1 << 27)
+#define GET_PARTICIPANT_AVATAR                   (1 << 28)
 
 @protocol RTC_OBJC_TYPE(RTCVideoRenderer);
 @protocol TLOriginator;
@@ -132,9 +131,6 @@ typedef NS_OPTIONS(NSInteger, CameraControlMode) {
 
 /// Returns true if the operation was completed and we are done and if not mark that we are ready to perform the readyFor operation.
 - (BOOL)isDoneOperation:(int)operation readyFor:(int)readyFor;
-
-/// Report a failed operation and check if we must retry it.  Returns YES if the operation must be performed again.
-- (BOOL)retryOperation:(int)operation;
 
 /// Get the twinlife dispatching queue.
 - (nonnull dispatch_queue_t)twinlifeQueue;

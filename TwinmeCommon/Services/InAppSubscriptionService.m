@@ -37,7 +37,6 @@ static const int GET_SUBSCRIPTION_IMAGE_DONE = 1 << 7;
 //
 
 @class InAppSubscriptionServiceTwinmeContextDelegate;
-@class InAppSubscriptionServiceAccountServiceDelegate;
 
 @interface InAppSubscriptionService ()
 
@@ -50,11 +49,9 @@ static const int GET_SUBSCRIPTION_IMAGE_DONE = 1 << 7;
 
 @property (nonatomic) int work;
 
-@property (nonatomic, readonly, nonnull) InAppSubscriptionServiceAccountServiceDelegate *accountServiceDelegate;
-
 - (void)onOperation;
 
-- (void)onSubscribeUpdate:(TLBaseServiceErrorCode)errorCode done:(int)done;
+- (void)onSubscribeFeature:(TLBaseServiceErrorCode)errorCode subscription:(nullable TLSubscription *)subscription;
 
 @end
 
@@ -87,52 +84,6 @@ static const int GET_SUBSCRIPTION_IMAGE_DONE = 1 << 7;
 @end
 
 //
-// Interface: InAppSubscriptionServiceAccountServiceDelegate
-//
-
-@interface InAppSubscriptionServiceAccountServiceDelegate : NSObject <TLAccountServiceDelegate>
-
-@property (weak, nullable) InAppSubscriptionService *service;
-
-- (nonnull instancetype)initWithService:(nonnull InAppSubscriptionService *)service;
-
-@end
-
-//
-// Implementation: InAppSubscriptionServiceAccountServiceDelegate
-//
-
-#undef LOG_TAG
-#define LOG_TAG @"InAppSubscriptionServiceAccountServiceDelegate"
-
-@implementation InAppSubscriptionServiceAccountServiceDelegate
-
-- (nonnull instancetype)initWithService:(nonnull InAppSubscriptionService *)service {
-    DDLogVerbose(@"%@ initWithService: %@", LOG_TAG, service);
-
-    self = [super init];
-    
-    if (self) {
-        _service = service;
-    }
-    return self;
-}
-
-- (void)onSubscribeUpdateWithRequestId:(int64_t)requestId errorCode:(TLBaseServiceErrorCode)errorCode {
-    DDLogVerbose(@"%@ onSubscribeUpdateWithRequestId: %lld  errorCode: %d", LOG_TAG, requestId, errorCode);
-
-    int operationId = [self.service getOperation:requestId];
-    if (!operationId) {
-        return;
-    }
-    
-    [self.service onSubscribeUpdate:errorCode done:operationId == SUBSCRIBE_FEATURE ? SUBSCRIBE_FEATURE_DONE : CANCEL_FEATURE_DONE];
-    [self.service onOperation];
-}
-
-@end
-
-//
 // Implementation: InAppSubscriptionService
 //
 
@@ -148,18 +99,10 @@ static const int GET_SUBSCRIPTION_IMAGE_DONE = 1 << 7;
     
     if (self) {
         _subscriptionTwincodeId = subscriptionTwincodeId;
-        _accountServiceDelegate = [[InAppSubscriptionServiceAccountServiceDelegate alloc] initWithService:self];
         self.twinmeContextDelegate = [[InAppSubscriptionServiceTwinmeContextDelegate alloc] initWithService:self];
         [self.twinmeContext addDelegate:self.twinmeContextDelegate];
     }
     return self;
-}
-
-- (void)onTwinlifeReady {
-    DDLogVerbose(@"%@ onTwinlifeReady", LOG_TAG);
-    
-    [[self.twinmeContext getAccountService] addDelegate:self.accountServiceDelegate];
-    [super onTwinlifeReady];
 }
 
 - (void)onTwinlifeOnline {
@@ -183,13 +126,6 @@ static const int GET_SUBSCRIPTION_IMAGE_DONE = 1 << 7;
     }
 
     [super onTwinlifeOnline];
-}
-
-- (void)dispose {
-    DDLogVerbose(@"%@ dispose", LOG_TAG);
-    
-    [[self.twinmeContext getAccountService] removeDelegate:self.accountServiceDelegate];
-    [super dispose];
 }
 
 - (void)subscribeFeature:(nonnull NSString*)productId purchaseToken:(nonnull NSString *)purchaseToken purchaseOrderId:(nonnull NSString *)purchaseOrderId {
@@ -218,9 +154,9 @@ static const int GET_SUBSCRIPTION_IMAGE_DONE = 1 << 7;
 
 #pragma mark - Private methods
 
-- (void)onSubscribeUpdate:(TLBaseServiceErrorCode)errorCode done:(int)done {
-    DDLogVerbose(@"%@ onSubscribeUpdate: %d done: %d", LOG_TAG, errorCode, done);
-
+- (void)onSubscribeFeature:(TLBaseServiceErrorCode)errorCode subscription:(nullable TLSubscription *)subscription {
+    DDLogVerbose(@"%@ onSubscribeFeature: %d subscription: %@", LOG_TAG, errorCode, subscription);
+    
     // When we are offline or failed to send the request, we must retry.
     if (errorCode == TLBaseServiceErrorCodeTwinlifeOffline) {
 
@@ -228,7 +164,7 @@ static const int GET_SUBSCRIPTION_IMAGE_DONE = 1 << 7;
         return;
     }
 
-    self.state |= done;
+    self.state |= SUBSCRIBE_FEATURE_DONE;
     // Query the account service from the twinlife executor thread, not from the main UI thread.
     BOOL isSubscribed = errorCode == TLBaseServiceErrorCodeSuccess && [[self.twinmeContext getAccountService] isFeatureSubscribedWithName:@"group-call"];
     dispatch_async(dispatch_get_main_queue(), ^{
@@ -242,9 +178,33 @@ static const int GET_SUBSCRIPTION_IMAGE_DONE = 1 << 7;
             [(id<InAppSubscriptionServiceDelegate>)self.delegate onSubscribeFailed:errorCode];
         }
     });
+}
+
+- (void)onCancelFeature:(TLBaseServiceErrorCode)errorCode subscription:(nullable TLSubscription *)subscription {
+    DDLogVerbose(@"%@ onCancelFeature: %d subscription: %@", LOG_TAG, errorCode, subscription);
+    
+    // When we are offline or failed to send the request, we must retry.
+    if (errorCode == TLBaseServiceErrorCodeTwinlifeOffline) {
+
+        self.restarted = YES;
+        return;
+    }
+
+    self.state |= CANCEL_FEATURE_DONE;
+    dispatch_async(dispatch_get_main_queue(), ^{
+        if (errorCode == TLBaseServiceErrorCodeSuccess) {
+            if ([[self.twinmeContext getAccountService] isFeatureSubscribedWithName:@"group-call"]) {
+                [(id<InAppSubscriptionServiceDelegate>)self.delegate onSubscribeSuccess];
+            } else {
+                [(id<InAppSubscriptionServiceDelegate>)self.delegate onSubscribeCancel];
+            }
+        } else {
+            [(id<InAppSubscriptionServiceDelegate>)self.delegate onSubscribeFailed:errorCode];
+        }
+    });
 
     // When we cancel a subscription PRO, remove the twincode and its image from the local cache.
-    if (done == CANCEL_FEATURE_DONE && self.subscriptionTwincode) {
+    if (errorCode == TLBaseServiceErrorCodeSuccess && self.subscriptionTwincode) {
         [[self.twinmeContext getTwincodeOutboundService] evictWithTwincode:self.subscriptionTwincode];
     }
 }
@@ -293,8 +253,9 @@ static const int GET_SUBSCRIPTION_IMAGE_DONE = 1 << 7;
         if ((self.state & SUBSCRIBE_FEATURE) == 0) {
             self.state |= SUBSCRIBE_FEATURE;
             
-            int64_t requestId = [self newOperation:SUBSCRIBE_FEATURE];
-            [[self.twinmeContext getAccountService] subscribeFeatureWithRequestId:requestId merchantId:TLMerchantIdentificationTypeApple purchaseProductId:self.productId purchaseToken:self.purchaseToken purchaseOrderId:self.purchaseOrderId];
+            [[self.twinmeContext getAccountService] subscribeFeatureWithMerchant:TLMerchantIdentificationTypeApple purchaseProductId:self.productId purchaseToken:self.purchaseToken purchaseOrderId:self.purchaseOrderId withBlock:^(TLBaseServiceErrorCode errorCode, TLSubscription *subscription) {
+                [self onSubscribeFeature:errorCode subscription:subscription];
+            }];
             return;
         }
         if ((self.state & SUBSCRIBE_FEATURE_DONE) == 0) {
@@ -306,8 +267,9 @@ static const int GET_SUBSCRIPTION_IMAGE_DONE = 1 << 7;
         if ((self.state & CANCEL_FEATURE) == 0) {
             self.state |= CANCEL_FEATURE;
             
-            int64_t requestId = [self newOperation:CANCEL_FEATURE];
-            [[self.twinmeContext getAccountService] cancelFeatureWithRequestId:requestId merchantId:TLMerchantIdentificationTypeExternal purchaseToken:self.purchaseToken purchaseOrderId:@""];
+            [[self.twinmeContext getAccountService] cancelFeatureWithMerchant:TLMerchantIdentificationTypeExternal purchaseToken:self.purchaseToken purchaseOrderId:@"" withBlock:^(TLBaseServiceErrorCode errorCode, TLSubscription *subscription) {
+                [self onCancelFeature:errorCode subscription:subscription];
+            }];
             return;
         }
         if ((self.state & CANCEL_FEATURE_DONE) == 0) {

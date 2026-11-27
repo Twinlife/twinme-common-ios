@@ -126,8 +126,8 @@ static const int GET_CONVERSATIONS = 1 << 0;
     DDLogVerbose(@"%@ startCleanUpFrom: %lld clearMode: %d", LOG_TAG, clearDate, clearMode);
     
     dispatch_async([self.twinmeContext.twinlife twinlifeQueue], ^{
-        [self.conversations removeAllObjects];
         if (self.export.conversations) {
+            [self.conversations removeAllObjects];
             [self.conversations addObjectsFromArray:self.export.conversations];
         }
         for (id<TLConversation> conversation in self.conversations) {

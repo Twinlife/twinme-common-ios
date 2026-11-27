@@ -1,5 +1,5 @@
 /*
- *  Copyright (c) 2022 twinlife SA.
+ *  Copyright (c) 2022-2026 twinlife SA.
  *  SPDX-License-Identifier: AGPL-3.0-only
  *
  *  Contributors:
@@ -48,7 +48,7 @@
 
 - (void)initCallWithOriginator:(nonnull id<TLOriginator>)originator isVideoCall:(BOOL)isVideoCall;
 
-- (void)startCallWithOriginator:(nonnull id<TLOriginator>)originator videoBell:(BOOL)videoBell isVideoCall:(BOOL)isVideoCall isCertifyCall:(BOOL)isCertifyCall;
+- (void)startCallWithOriginator:(nonnull id<TLOriginator>)originator isVideoCall:(BOOL)isVideoCall isCertifyCall:(BOOL)isCertifyCall;
 
 - (void)back;
 

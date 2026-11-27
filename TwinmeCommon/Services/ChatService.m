@@ -17,7 +17,6 @@
 #import <Twinme/TLGroupMember.h>
 #import <Twinme/TLContact.h>
 #import <Twinme/TLGroup.h>
-#import <Twinme/TLGroupMember.h>
 
 #import "ChatService.h"
 #import "AbstractTwinmeService+Protected.h"

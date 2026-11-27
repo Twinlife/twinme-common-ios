@@ -1,5 +1,5 @@
 /*
- *  Copyright (c) 2019-2025 twinlife SA.
+ *  Copyright (c) 2019-2026 twinlife SA.
  *  SPDX-License-Identifier: AGPL-3.0-only
  *
  *  Contributors:
@@ -17,10 +17,10 @@
 @end
 
 //
-// Interface: SettingsSectionHeaderCell
+// Interface: SettingsSectionHeaderView
 //
 
-@interface SettingsSectionHeaderCell : UITableViewCell
+@interface SettingsSectionHeaderView : UITableViewHeaderFooterView
 
 @property (nonatomic, weak) id<SettingsSectionHeaderDelegate>delegate;
 

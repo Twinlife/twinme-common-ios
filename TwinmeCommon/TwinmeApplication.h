@@ -1,5 +1,5 @@
 /*
- *  Copyright (c) 2016-2024 twinlife SA.
+ *  Copyright (c) 2016-2026 twinlife SA.
  *  SPDX-License-Identifier: AGPL-3.0-only
  *
  *  Contributors:
@@ -428,10 +428,37 @@ typedef enum {
 
 - (void)hideGroupCallAnimation;
 
+//
+// Authentication Section
+//
+
+- (BOOL)showAuthenticationSection;
+
+- (void)setShowAuthenticationSection:(BOOL)showAuthenticationSection;
+
+
+#if defined(SKRED)
+//
+// Wallet
+//
+
+- (BOOL)showWallet;
+
+#endif
+
+//
+// Reaction
+//
+
+- (nonnull NSArray<NSNumber *> *)reactionOrder;
+
+- (void)updateReactionOrder:(NSInteger)reactionType;
 
 //
 // Twinlife error management
 //
+
+- (nonnull NSString *)errorToString:(TLBaseServiceErrorCode)errorCode;
 
 - (void)onErrorWithErrorCode:(TLBaseServiceErrorCode)errorCode message:(NSString *)message;
 

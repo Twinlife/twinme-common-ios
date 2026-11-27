@@ -1,5 +1,5 @@
 /*
- *  Copyright (c) 2018-2024 twinlife SA.
+ *  Copyright (c) 2018-2026 twinlife SA.
  *  SPDX-License-Identifier: AGPL-3.0-only
  *
  *  Contributors:
@@ -25,6 +25,7 @@
 
 @property (nonatomic, weak, nullable) TwinmeApplication *twinmeApplication;
 @property (nonatomic, weak, nullable) TLTwinmeContext *twinmeContext;
+@property (nonatomic) BOOL modalSettings;
 
 - (nullable TLSpace *)currentSpace;
 

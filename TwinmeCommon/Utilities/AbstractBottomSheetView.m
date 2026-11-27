@@ -79,6 +79,9 @@ static const int ddLogLevel = DDLogLevelWarning;
             self.avatarView.backgroundColor = [UIColor clearColor];
         }
     } else {
+        self.avatarContainerViewHeightConstraint.constant = 0.f;
+        self.avatarContainerViewTopConstraint.constant = 0.f;
+        self.avatarContainerView.hidden = YES;
         self.avatarView.hidden = YES;
     }
     
@@ -125,25 +128,27 @@ static const int ddLogLevel = DDLogLevelWarning;
     [self updateFont];
     [self updateColor];
     
-    [UIView animateWithDuration:Design.ANIMATION_VIEW_DURATION
-                          delay:0
-                        options:0
-                     animations:^{
+    [containerView layoutIfNeeded];
+
+    CGFloat distance = CGRectGetMaxY(self.bounds) - CGRectGetMinY(self.actionView.frame);
+    self.actionView.transform = CGAffineTransformMakeTranslation(0, distance);
+
+    [UIView animateWithDuration:Design.ANIMATION_VIEW_DURATION animations:^{
         self.overlayView.alpha = 0.3f;
-        self.actionView.frame = CGRectMake(0, containerView.frame.size.height - self.actionView.frame.size.height, containerView.frame.size.width, self.actionView.frame.size.height);
-    }
-                     completion:nil];
+        self.actionView.transform = CGAffineTransformIdentity;
+    }];
 }
 
 - (void)closeConfirmView {
     DDLogVerbose(@"%@ closeConfirmView", LOG_TAG);
     
+    CGFloat distance = CGRectGetMaxY(self.bounds) - CGRectGetMinY(self.actionView.frame);
     [UIView animateWithDuration:Design.ANIMATION_VIEW_DURATION
                           delay:0
                         options:0
                      animations:^{
         self.overlayView.alpha = 0.f;
-        self.actionView.frame = CGRectMake(0, self.superview.frame.size.height, self.superview.frame.size.width, self.actionView.frame.size.height);
+        self.actionView.transform = CGAffineTransformMakeTranslation(0, distance);
     }
                      completion:^(BOOL finished) {
         [self finish];
@@ -190,7 +195,7 @@ static const int ddLogLevel = DDLogLevelWarning;
     self.actionViewBottomConstraint.constant *= Design.WIDTH_RATIO;
     
     self.actionView.userInteractionEnabled = YES;
-    self.actionView.backgroundColor = Design.POPUP_BACKGROUND_COLOR;
+    self.actionView.backgroundColor = Design.BOTTOM_SHEET_BACKGROUND_COLOR;
     self.actionView.layer.maskedCorners = kCALayerMinXMinYCorner | kCALayerMaxXMinYCorner;
     self.actionView.layer.cornerRadius = 40 * Design.HEIGHT_RATIO;
     self.actionView.clipsToBounds = YES;
@@ -339,7 +344,7 @@ static const int ddLogLevel = DDLogLevelWarning;
         self.titleLabel.textColor = [UIColor whiteColor];
         self.cancelLabel.textColor = [UIColor whiteColor];
     } else {
-        self.actionView.backgroundColor = Design.POPUP_BACKGROUND_COLOR;
+        self.actionView.backgroundColor = Design.BOTTOM_SHEET_BACKGROUND_COLOR;
         if (!self.titleLabel.attributedText) {
             self.titleLabel.textColor = Design.FONT_COLOR_DEFAULT;
         }
