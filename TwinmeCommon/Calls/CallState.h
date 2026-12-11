@@ -98,6 +98,8 @@ typedef enum {
 @property (nonatomic, nullable) TLDescriptorId *descriptorId;
 @property (nonatomic) int64_t connectionStartTime;
 @property (nonatomic) int64_t acceptTime;
+/// Time in milliseconds when the CALLKIT_DONE operation was set (0 if CallKit is not used for this call).
+@property (nonatomic) int64_t callKitTime;
 @property (nonatomic) int maxMemberCount;
 @property (nonatomic) BOOL peerConnected;
 @property (nonatomic) TLPeerConnectionServiceTerminateReason terminateReason;
@@ -125,6 +127,9 @@ typedef enum {
 
 /// Returns true if the operation was completed.
 - (BOOL)isDoneOperation:(int)operation;
+
+/// Get the mask of operations that have been started or completed (used for assertion reports).
+- (int)operations;
 
 /// Update the operation states to take into account one of the CXErrorCodeIncomingCallErrorFilteredByBlockList
 /// or CXErrorCodeIncomingCallErrorFilteredByDoNotDisturb (and more generally any CallKit error).

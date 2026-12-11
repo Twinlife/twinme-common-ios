@@ -15,6 +15,7 @@
 
 @interface AnnotationCountCell : UICollectionViewCell
 
+@property (nonatomic) BOOL forceDarkMode;
 @property (weak, nonatomic) id<AnnotationActionDelegate> annotationActionDelegate;
 
 - (void)bindWithAnnotation:(TLDescriptorAnnotation *)descriptorAnnotation count:(int)count descriptorId:(TLDescriptorId *)descriptorId isPeerItem:(BOOL)isPeerItem;

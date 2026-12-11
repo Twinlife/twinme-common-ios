@@ -171,7 +171,7 @@ typedef void (^CallStartedAction) (BOOL success);
 @property (nonatomic, readonly, nonnull) NSMutableDictionary<NSNumber *, CallStateOperation *> *callStateRequestIds;
 @property (nonatomic) BOOL restarted;
 
-@property (nonatomic) atomic_bool isProviderReady;
+@property (nonatomic) atomic_llong providerBeginTime; // Time in ms when providerDidBegin was called (0 if the provider is not ready).
 @property (nonatomic) BOOL connected;
 @property (nonatomic) BOOL onHold;
 @property (nonatomic) BOOL audioMuteOn;
@@ -860,7 +860,7 @@ TL_CREATE_ASSERT_POINT(CALLKIT_RESET, 4109);
             provider = self.cxProviderInstance;
             if (provider == nil) {
 
-                atomic_store(&_isProviderReady, 0);
+                atomic_store(&_providerBeginTime, 0);
                 provider = [[CXProvider alloc] initWithConfiguration:configuration];
                 [provider setDelegate:self queue:self.providerQueue];
 
@@ -885,7 +885,7 @@ TL_CREATE_ASSERT_POINT(CALLKIT_RESET, 4109);
     }
 
     // It's a shame but CXProvider API is highly unreliable, pause until the providerDidBegin is called.
-    for (int i = 0; i < 100 && atomic_load(&_isProviderReady) == 0; i++) {
+    for (int i = 0; i < 100 && atomic_load(&_providerBeginTime) == 0; i++) {
         [NSThread sleepForTimeInterval:0.01];
     }
     TL_END_MEASURE(startTime, @"cxProvider");
@@ -908,6 +908,16 @@ TL_CREATE_ASSERT_POINT(CALLKIT_RESET, 4109);
     }
     TL_END_MEASURE(startTime, @"cxCallController");
     return callController;
+}
+
+- (int)providerBeginDelay {
+    DDLogVerbose(@"%@ providerBeginDelay", LOG_TAG);
+
+    // Delay in ms since the providerDidBegin was called (-1 if it was not called): used for assertion reports.
+    int64_t providerBeginTime = atomic_load(&_providerBeginTime);
+    int64_t delay = providerBeginTime > 0 ? (int64_t)([[NSDate date] timeIntervalSince1970] * 1000L) - providerBeginTime : -1;
+
+    return delay > INT_MAX ? INT_MAX : (int)delay;
 }
 
 - (CXProviderConfiguration *)getCallkitConfiguration:(BOOL)video originator:(nullable id<TLOriginator>)originator {
@@ -1439,7 +1449,7 @@ TL_CREATE_ASSERT_POINT(CALLKIT_RESET, 4109);
                 CallService *strongSelf = weakSelf;
                 if (error) {
                     NSLog(@"requestTransaction failed: %@", error.localizedDescription);
-                    TL_ASSERTION(self.twinmeContext, [CallsAssertPoint CALLKIT_START_ERROR], [TLAssertValue initWithPeerConnectionId:peerConnectionId], [TLAssertValue initWithNSError:error], nil);
+                    TL_ASSERTION(self.twinmeContext, [CallsAssertPoint CALLKIT_START_ERROR], [TLAssertValue initWithPeerConnectionId:peerConnectionId], [TLAssertValue initWithNSError:error], [TLAssertValue initWithNumber:[call status]], [TLAssertValue initWithNumber:[call operations]], [TLAssertValue initWithNumber:[self providerBeginDelay]], nil);
 
                 } else if (strongSelf) {
                     
@@ -1943,8 +1953,12 @@ TL_CREATE_ASSERT_POINT(CALLKIT_RESET, 4109);
     NSArray<CallConnection *> *connections;
     CallState *holdCall;
     BOOL callFiltered;
+    CallStatus callStatus;
     @synchronized (self) {
         holdCall = self.holdCall;
+
+        // Get the call status before setting the terminate reason (it is reported if CallKit fails to end the call).
+        callStatus = [call status];
         if (call.terminateReason == TLPeerConnectionServiceTerminateReasonUnknown) {
             call.terminateReason = terminateReason;
         }
@@ -1994,8 +2008,34 @@ TL_CREATE_ASSERT_POINT(CALLKIT_RESET, 4109);
         [self.cxCallController requestTransaction:transaction completion:^(NSError * _Nullable error) {
             DDLogVerbose(@"%@ completion: CXEndCallAction: %@", LOG_TAG, call.callKitUUID);
             if (error) {
-                [self finishCallkitWithCall:call];
-                TL_ASSERTION(self.twinmeContext, [CallsAssertPoint CALLKIT_END_ERROR], [TLAssertValue initWithPeerConnectionId:call.callKitUUID], [TLAssertValue initWithNSError:error], [TLAssertValue initWithNumber:terminateReason], nil);
+                // Operations of the call and delay in ms since CallKit was started for this call (-1 if not known):
+                // they are reported if CallKit fails to end the call.
+                int operations = [call operations];
+                int64_t callKitTime = call.callKitTime;
+                int64_t delay = callKitTime > 0 ? (int64_t)([[NSDate date] timeIntervalSince1970] * 1000L) - callKitTime : -1;
+                int callKitDelay = delay > INT_MAX ? INT_MAX : (int)delay;
+                NSArray<CallConnection *> *connections = [call getConnections];
+
+                TL_ASSERTION(self.twinmeContext, [CallsAssertPoint CALLKIT_END_ERROR], [TLAssertValue initWithPeerConnectionId:call.callKitUUID], [TLAssertValue initWithNSError:error], [TLAssertValue initWithNumber:terminateReason], [TLAssertValue initWithNumber:callStatus], [TLAssertValue initWithNumber:operations], [TLAssertValue initWithNumber:callKitDelay], [TLAssertValue initWithNumber:(int)connections.count], nil);
+
+                // CallKit does not know this call: performEndCallAction() will not be called and we must
+                // terminate the P2P connections ourselves, otherwise they remain opened for the peer.
+                BOOL terminated = NO;
+                for (CallConnection *connection in connections) {
+                    if ([connection status] != CallStatusTerminated) {
+                        terminated = YES;
+                        [connection terminateWithTerminateReason:terminateReason];
+
+                        [self onTerminatePeerConnectionWithConnection:connection terminateReason:terminateReason];
+                    }
+                }
+
+                // The CallKit call is finished by onTerminatePeerConnectionWithConnection() when the last
+                // P2P connection is released: finish it now only when there was no P2P connection to terminate
+                // or when some P2P connection was not released.
+                if (!terminated || [call getConnections].count > 0) {
+                    [self finishCallkitWithCall:call];
+                }
             }
         }];
     }
@@ -2890,7 +2930,8 @@ TL_CREATE_ASSERT_POINT(CALLKIT_RESET, 4109);
         CallService *strongSelf = weakSelf;
 
         if (error && error.code != CXErrorCodeRequestTransactionErrorCallUUIDAlreadyExists) {
-            TL_ASSERTION(strongSelf.twinmeContext, [CallsAssertPoint CALLKIT_START_ERROR], [TLAssertValue initWithPeerConnectionId:call.callKitUUID], [TLAssertValue initWithNSError:error], nil);
+            // Report the call status, the operations of the call and the delay in ms since providerDidBegin (-1 if not called).
+            TL_ASSERTION(strongSelf.twinmeContext, [CallsAssertPoint CALLKIT_START_ERROR], [TLAssertValue initWithPeerConnectionId:call.callKitUUID], [TLAssertValue initWithNSError:error], [TLAssertValue initWithNumber:[call status]], [TLAssertValue initWithNumber:[call operations]], [TLAssertValue initWithNumber:[strongSelf providerBeginDelay]], nil);
         } else if (strongSelf) {
             
             // Remember this was a successfull CallKit invocation so that we close it.
@@ -3906,7 +3947,7 @@ TL_CREATE_ASSERT_POINT(CALLKIT_RESET, 4109);
     DDLogInfo(@"%@ providerDidReset: %@", LOG_TAG, provider);
 
     self.cxProviderInstance = nil;
-    atomic_store(&_isProviderReady, 0);
+    atomic_store(&_providerBeginTime, 0);
 
     // If there is an active call, terminate it.
     CallState *call = [self activeCall];
@@ -3929,7 +3970,7 @@ TL_CREATE_ASSERT_POINT(CALLKIT_RESET, 4109);
 - (void)providerDidBegin:(CXProvider *)provider {
     DDLogInfo(@"%@ providerDidBegin: %@", LOG_TAG, provider);
 
-    atomic_store(&_isProviderReady, 1);
+    atomic_store(&_providerBeginTime, (long long)([[NSDate date] timeIntervalSince1970] * 1000L));
 }
 
 - (void)provider:(CXProvider *)provider performStartCallAction:(CXStartCallAction *)action {

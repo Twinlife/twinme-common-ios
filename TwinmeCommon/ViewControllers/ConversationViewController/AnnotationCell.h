@@ -15,6 +15,7 @@
 
 @interface AnnotationCell : UICollectionViewCell
 
+@property (nonatomic) BOOL forceDarkMode;
 @property (weak, nonatomic) id<AnnotationActionDelegate> annotationActionDelegate;
 
 - (void)bindWithAnnotation:(TLDescriptorAnnotation *)descriptorAnnotation descriptorId:(TLDescriptorId *)descriptorId isPeerItem:(BOOL)isPeerItem;

@@ -302,18 +302,6 @@ typedef enum {
 #if defined(SKRED)
 
 //
-// Ephemeral message
-//
-
-- (BOOL)allowEphemeralMessage;
-
-- (void)setAllowEphemeralMessageWithState:(BOOL)state;
-
-- (int)getTimeoutEphemeralMessage;
-
-- (void)setTimeoutEphemeralMessageWithTime:(int)time;
-
-//
 // Invitation subscription
 //
 

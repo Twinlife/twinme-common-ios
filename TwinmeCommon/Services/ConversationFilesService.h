@@ -1,5 +1,5 @@
 /*
- *  Copyright (c) 2023 twinlife SA.
+ *  Copyright (c) 2023-2026 twinlife SA.
  *  SPDX-License-Identifier: AGPL-3.0-only
  *
  *  Contributors:
@@ -27,6 +27,8 @@
 
 - (void)onDeleteDescriptors:(nonnull NSSet<TLDescriptorId *> *)descriptors;
 
+- (void)onUpdateAnnotationWithDescriptor:(nonnull TLDescriptor *)descriptor;
+
 @end
 
 //
@@ -48,6 +50,12 @@
 - (void)markDescriptorDeletedWithDescriptorId:(nonnull TLDescriptorId *)descriptorId;
 
 - (void)deleteDescriptorWithDescriptorId:(nonnull TLDescriptorId *)descriptorId;
+
+- (void)toggleAnnotationWithDescriptorId:(nonnull TLDescriptorId *)descriptorId type:(TLDescriptorAnnotationType)type value:(int)value;
+
+- (void)listAnnotationsWithDescriptorId:(nonnull TLDescriptorId *)descriptorId withBlock:(nonnull void (^)(NSDictionary<NSUUID *, NSArray<TLDescriptorAnnotationPair *> *> * _Nonnull list))block;
+
+- (nonnull UIImage *)getAnnotationAvatarWithTwincode:(nonnull TLTwincodeOutbound *)twincode;
 
 - (void)getPreviousDescriptors;
 

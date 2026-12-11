@@ -168,13 +168,19 @@ static const int ddLogLevel = DDLogLevelWarning;
 }
 
 - (void)updateColor {
+    DDLogVerbose(@"%@ updateColor", LOG_TAG);
     
     self.backgroundColor = [UIColor clearColor];
+    
+    if (self.forceDarkMode) {
+        self.annotationView.backgroundColor = [UIColor colorWithWhite:1 alpha:0.3];
+    } else {
 #ifdef SKRED
     self.annotationView.backgroundColor = Design.BOTTOM_SHEET_BACKGROUND_COLOR;
 #else
     self.annotationView.backgroundColor = Design.GREY_ITEM;
 #endif
+    }
 }
 
 @end

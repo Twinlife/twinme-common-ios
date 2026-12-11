@@ -100,6 +100,7 @@ static const int ddLogLevel = DDLogLevelWarning;
         _frontCameraOn = YES;
         _uuid = [NSUUID UUID];
         _acceptTime = 0;
+        _callKitTime = 0;
         _connectionStartTime = 0;
     }
     
@@ -127,6 +128,9 @@ static const int ddLogLevel = DDLogLevelWarning;
     @synchronized (self) {
         if ((self.state & operation) == 0) {
             self.state |= operation;
+            if (operation == CALLKIT_DONE) {
+                self.callKitTime = [[NSDate date] timeIntervalSince1970] * 1000L;
+            }
             result = YES;
         } else {
             result = NO;
@@ -148,6 +152,14 @@ static const int ddLogLevel = DDLogLevelWarning;
     DDLogVerbose(@"%@ isDoneOperation: 0x%x => %@", LOG_TAG, operation, result ? @"YES" : @"NO");
     
     return result;
+}
+
+- (int)operations {
+    DDLogVerbose(@"%@ operations", LOG_TAG);
+
+    @synchronized (self) {
+        return self.state;
+    }
 }
 
 - (void)markCallFilteredByCallKit {

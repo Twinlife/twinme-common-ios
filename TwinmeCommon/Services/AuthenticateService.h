@@ -24,6 +24,14 @@
 /// the bind request is unknown or has expired.
 - (void)onCreateAuthenticatorError:(TLBaseServiceErrorCode)errorCode;
 
+/// The authenticator was deleted.
+- (void)onDeleteAuthenticatorWithAuthenticatorId:(nonnull NSUUID *)authenticatorId;
+
+@optional
+
+/// The authenticators were retrieved.
+- (void)onGetAuthenticators:(nonnull NSArray<TLAuthenticator *> *)authenticators;
+
 @end
 
 //
@@ -57,7 +65,10 @@
 - (void)declineBindRequest;
 
 /// Get the list of authenticators.
-- (void)listAuthenticatorsWithBlock:(nonnull void (^)(TLBaseServiceErrorCode errorCode, NSArray<TLAuthenticator *> * _Nullable list))block;
+- (void)getAuthenticators;
+
+/// Delete an authenticator selected by the user.
+- (void)deleteAuthenticator:(nonnull TLAuthenticator *)authenticator;
 
 /// Accept the authenticate request with the challenge code entered by the user.
 - (void)acceptAuthenticateRequestWithChallengeCode:(nonnull NSString *)challengeCode;

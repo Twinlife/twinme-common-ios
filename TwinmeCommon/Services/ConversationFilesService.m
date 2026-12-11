@@ -59,6 +59,8 @@ static const int MARK_DESCRIPTOR_DELETED = 1 << 7;
 
 - (void)onDeleteDescriptors:(nonnull NSSet<TLDescriptorId *> *)descriptors;
 
+- (void)onUpdateAnnotationWithDescriptor:(nonnull TLDescriptor *)descriptor;
+
 - (void)onErrorWithErrorCode:(TLBaseServiceErrorCode)errorCode errorParameter:(nullable NSString *)errorParameter;
 
 - (void)onErrorWithOperationId:(int)operationId errorCode:(TLBaseServiceErrorCode)errorCode errorParameter:(nullable NSString *)errorParameter;
@@ -175,6 +177,29 @@ static const int MARK_DESCRIPTOR_DELETED = 1 << 7;
     }
     
     [self.service onDeleteDescriptors:descriptors];
+}
+
+- (void)onUpdateDescriptorWithRequestId:(int64_t)requestId conversation:(nonnull id<TLConversation>)conversation descriptor:(nonnull TLDescriptor *)descriptor updateType:(TLConversationServiceUpdateType)updateType {
+    DDLogVerbose(@"%@ onUpdateDescriptorWithRequestId: %lld conversation: %@ descriptor: %@ updateType: %u", LOG_TAG, requestId, conversation, descriptor, updateType);
+
+    if (![conversation isConversationWithUUID:self.service.conversationId]) {
+        return;
+    }
+    
+    if (updateType == TLConversationServiceUpdateTypeLocalAnnotations ||
+        updateType == TLConversationServiceUpdateTypePeerAnnotations) {
+        [self.service onUpdateAnnotationWithDescriptor:descriptor];
+    }
+}
+
+- (void)onUpdateAnnotationWithConversation:(nonnull id<TLConversation>)conversation descriptor:(nonnull TLDescriptor *)descriptor annotatingUser:(nonnull TLTwincodeOutbound *)annotatingUser annotations:(nonnull NSSet<TLDescriptorAnnotation *> *)annotations {
+    DDLogVerbose(@"%@ onUpdateAnnotationWithConversation: %@ descriptor: %@ annotatingUser: %@ annotations: %@", LOG_TAG, conversation, descriptor, annotatingUser, annotations);
+
+    if (![conversation isConversationWithUUID:self.service.conversationId]) {
+        return;
+    }
+
+    [self.service onUpdateAnnotationWithDescriptor:descriptor];
 }
 
 - (void)onErrorWithRequestId:(int64_t)requestId errorCode:(TLBaseServiceErrorCode)errorCode errorParameter:(nullable NSString *)errorParameter {
@@ -315,6 +340,24 @@ static const int MARK_DESCRIPTOR_DELETED = 1 << 7;
     [self.twinmeContext deleteDescriptorWithRequestId:requestId descriptorId:descriptorId];
 }
 
+- (void)toggleAnnotationWithDescriptorId:(nonnull TLDescriptorId *)descriptorId type:(TLDescriptorAnnotationType)type value:(int)value {
+    DDLogVerbose(@"%@ toggleAnnotationWithDescriptorId: %@ type: %u value: %d", LOG_TAG, descriptorId, type, value);
+
+    [self.twinmeContext toggleAnnotationWithDescriptorId:descriptorId type:type value:value];
+}
+
+- (void)listAnnotationsWithDescriptorId:(nonnull TLDescriptorId *)descriptorId withBlock:(nonnull void (^)(NSDictionary<NSUUID *, NSArray<TLDescriptorAnnotationPair *> *> * _Nonnull list))block {
+    DDLogVerbose(@"%@ listAnnotationsWithDescriptorId: %@", LOG_TAG, descriptorId);
+
+    [self.twinmeContext listAnnotationsWithDescriptorId:descriptorId withBlock:block];
+}
+
+- (nonnull UIImage *)getAnnotationAvatarWithTwincode:(nonnull TLTwincodeOutbound *)twincode {
+    DDLogVerbose(@"%@ getAnnotationAvatarWithTwincode: %@", LOG_TAG, twincode);
+
+    return [self getImageWithTwincode:twincode];
+}
+
 - (void)dispose {
     DDLogVerbose(@"%@ dispose", LOG_TAG);
     
@@ -441,6 +484,14 @@ static const int MARK_DESCRIPTOR_DELETED = 1 << 7;
         [(id<ConversationFilesServiceDelegate>)self.delegate onDeleteDescriptors:descriptors];
     });
     [self onOperation];
+}
+
+- (void)onUpdateAnnotationWithDescriptor:(nonnull TLDescriptor *)descriptor {
+    DDLogVerbose(@"%@ onUpdateAnnotationWithDescriptor: %@", LOG_TAG, descriptor);
+
+    dispatch_async(dispatch_get_main_queue(), ^{
+        [(id<ConversationFilesServiceDelegate>)self.delegate onUpdateAnnotationWithDescriptor:descriptor];
+    });
 }
 
 - (void)onErrorWithErrorCode:(TLBaseServiceErrorCode)errorCode errorParameter:(nullable NSString *)errorParameter {
