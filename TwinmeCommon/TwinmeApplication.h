@@ -22,7 +22,7 @@
 #import "CoachMark.h"
 
 ///enum order has an impact to save and retrieve settings in NSUserDefault
-#ifdef TWINME
+#if defined(TWINME) || defined(MYTWINLIFE)
 typedef enum {
     DefaultTabCalls,
     DefaultTabContacts,
@@ -91,7 +91,7 @@ typedef enum {
 @property LastVersionManager *lastVersionManager;
 @property CoachMarkManager *coachMarkManager;
 
-#ifdef TWINME_PLUS
+#if defined(TWINME_PLUS) || defined(MYTWINLIFE_PLUS)
 //
 //  First installation
 //
@@ -272,7 +272,7 @@ typedef enum {
 - (int64_t)lastBackupDate;
 
 
-#if defined(SKRED) || defined(TWINME_PLUS)
+#if defined(SKRED) || defined(TWINME_PLUS) || defined(MYTWINLIFE_PLUS)
 //
 // Privacy
 //
@@ -338,7 +338,7 @@ typedef enum {
 - (void)hideSpaceOnboarding;
 #endif
 
-#if defined(SKRED) || defined(TWINME_PLUS)
+#if defined(SKRED) || defined(TWINME_PLUS) || defined(MYTWINLIFE_PLUS)
 //
 // Click to call description
 //
@@ -354,7 +354,7 @@ typedef enum {
 
 - (void)setShowConnectedMessage:(BOOL)enable;
 
-#if defined(SKRED) || defined(TWINME)
+#if defined(SKRED) || defined(TWINME) || defined(MYTWINLIFE)
 //
 // Skred plus and twinme upgrade
 //

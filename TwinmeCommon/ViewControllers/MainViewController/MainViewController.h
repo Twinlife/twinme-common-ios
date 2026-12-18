@@ -1,5 +1,5 @@
 /*
- *  Copyright (c) 2020-2024 twinlife SA.
+ *  Copyright (c) 2020-2026 twinlife SA.
  *  SPDX-License-Identifier: AGPL-3.0-only
  *
  *  Contributors:
@@ -57,13 +57,13 @@
 
 - (void)handleShareContentURL;
 
-#if defined(TWINME)
+#if defined(TWINME) || defined(MYTWINLIFE)
 - (void)activeProfile:(nonnull TLProfile *)profile;
 #endif
 
 - (void)onOpenURL:(nonnull NSURL *)url;
 
-#if defined(SKRED) || defined(TWINME_PLUS)
+#if defined(SKRED) || defined(TWINME_PLUS) || defined(MYTWINLIFE_PLUS)
 - (void)setCurrentSpace:(nonnull TLSpace *)space;
 
 - (void)searchSecretSpace;

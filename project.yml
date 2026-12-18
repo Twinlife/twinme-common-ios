@@ -19,6 +19,8 @@ projectReferences:
     path: ../TwinmeFramework/Twinme.xcodeproj
   Notification:
     path: ../Notification/Notification.xcodeproj
+  Utils:
+    path: ../Utils/Utils.xcodeproj
 
 ############
 # Targets
@@ -84,6 +86,7 @@ targetTemplates:
     dependencies:
       - target: TwinmeFramework/${twinmeTargetName}
       - target: Notification/${notificationTargetName}
+      - target: Utils/Utils
 
 targets:
 

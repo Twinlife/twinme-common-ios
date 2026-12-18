@@ -846,7 +846,7 @@ TL_CREATE_ASSERT_POINT(CALLKIT_RESET, 4109);
         CXProviderConfiguration *configuration = [[CXProviderConfiguration alloc] init];
         configuration.supportsVideo = YES;
         configuration.maximumCallsPerCallGroup = 1;
-#if defined(SKRED) || defined(TWINME_PLUS)
+#if defined(SKRED) || defined(TWINME_PLUS) || defined(MYTWINLIFE_PLUS)
         configuration.includesCallsInRecents = ![self.twinmeApplication isRecentCallsHidden];
 #endif
         configuration.supportedHandleTypes = [NSSet setWithObject:@(CXHandleTypeGeneric)];
@@ -927,7 +927,7 @@ TL_CREATE_ASSERT_POINT(CALLKIT_RESET, 4109);
     configuration.maximumCallsPerCallGroup = 1;
     BOOL recentCallsHidden = NO;
     
-#if defined(SKRED) || defined(TWINME_PLUS)
+#if defined(SKRED) || defined(TWINME_PLUS) || defined(MYTWINLIFE_PLUS)
     recentCallsHidden = [self.twinmeApplication isRecentCallsHidden];
 #endif
     

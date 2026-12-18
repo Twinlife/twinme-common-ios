@@ -214,6 +214,8 @@ typedef enum {
 
 + (UIColor *)ZOOM_COLOR;
 
++ (UIColor *)SIDE_MENU_ICON_COLOR;
+
 #if defined(SKRED)
 
 + (NSArray<UIColor *> *)colorsForDigit:(NSInteger)digit;
@@ -226,7 +228,7 @@ typedef enum {
 
 #endif
 
-#if defined(SKRED) || defined(TWINME_PLUS)
+#if defined(SKRED) || defined(TWINME_PLUS) || defined(MYTWINLIFE_PLUS)
 
 + (UIColor *)BACKGROUND_SPACE_AVATAR_COLOR;
 
@@ -255,7 +257,7 @@ typedef enum {
 
 #endif
 
-#if defined(SKRED) || defined(TWINME_PLUS)
+#if defined(SKRED) || defined(TWINME_PLUS) || defined(MYTWINLIFE_PLUS)
 + (void)setupColors:(DisplayMode)displayMode;
 
 #else
@@ -456,7 +458,7 @@ typedef enum {
 
 + (CGFloat)POPUP_RADIUS;
 
-#if defined(SKRED) || defined(TWINME_PLUS)
+#if defined(SKRED) || defined(TWINME_PLUS) || defined(MYTWINLIFE_PLUS)
 + (CGFloat)SPACE_RADIUS_RATIO;
 #endif
 

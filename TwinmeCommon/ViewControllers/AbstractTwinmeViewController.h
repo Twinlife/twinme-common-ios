@@ -29,7 +29,7 @@
 
 - (nullable TLSpace *)currentSpace;
 
-#if defined(SKRED) || defined(TWINME)
+#if defined(SKRED) || defined(TWINME) || defined(MYTWINLIFE)
 - (nullable TLProfile *)defaultProfile;
 #endif
 
@@ -47,7 +47,7 @@
 
 - (void)updateColor;
 
-#if defined(SKRED) || defined(TWINME_PLUS)
+#if defined(SKRED) || defined(TWINME_PLUS)|| defined(MYTWINLIFE_PLUS)
 - (void)updateCurrentSpace;
 
 - (void)getImageWithService:(nonnull AbstractTwinmeService *)service space:(nonnull TLSpace *)space withBlock:(nonnull void (^)(UIImage *_Nonnull image))block;

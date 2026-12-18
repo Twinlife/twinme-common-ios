@@ -267,7 +267,7 @@ static CGFloat MAX_COMPRESSION = 0.8f;
 
 @protocol PreviewViewDelegate <NSObject>
 
-#if defined(TWINME_PLUS) || defined(SKRED)
+#if defined(TWINME_PLUS) || defined(SKRED) || defined(MYTWINLIFE_PLUS)
 - (void)sendFile:(nonnull NSString *)filePath allowCopyFile:(BOOL)allowCopyFile expireTimeout:(int64_t)timeout;
 
 - (void)sendImage:(nonnull NSString *)imagePath allowCopyFile:(BOOL)allowCopyFile expireTimeout:(int64_t)timeout;
@@ -295,7 +295,7 @@ static CGFloat MAX_COMPRESSION = 0.8f;
 // Interface: ConversationViewController
 //
 
-#if defined(TWINME_PLUS) || defined(SKRED)
+#if defined(TWINME_PLUS) || defined(SKRED) || defined(MYTWINLIFE_PLUS)
 @class CustomAppearance;
 @class TLSpace;
 #endif
@@ -320,7 +320,7 @@ static CGFloat MAX_COMPRESSION = 0.8f;
 
 @interface ConversationViewController : AbstractTwinmeViewController
 
-#if defined(TWINME_PLUS) || defined(SKRED)
+#if defined(TWINME_PLUS) || defined(SKRED) || defined(MYTWINLIFE_PLUS)
 @property (nonatomic, nonnull) TLSpace *space;
 #endif
 
@@ -348,7 +348,7 @@ static CGFloat MAX_COMPRESSION = 0.8f;
 
 - (BOOL)isSameDayWithDate1:(nonnull NSDate *)date1 date2:(nonnull NSDate *)date2;
 
-#if defined(TWINME_PLUS) || defined(SKRED)
+#if defined(TWINME_PLUS) || defined(SKRED) || defined(MYTWINLIFE_PLUS)
 - (void)pushFileWithPath:(nonnull NSString *)path type:(TLDescriptorType)type toBeDeleted:(BOOL)toBeDeleted
               allowCopy:(BOOL)allowCopy expireTimeout:(int64_t)timeout;
 #else
@@ -373,7 +373,7 @@ static CGFloat MAX_COMPRESSION = 0.8f;
 - (BOOL)isViewAppearing;
 #endif
 
-#if defined(TWINME_PLUS) || defined(SKRED)
+#if defined(TWINME_PLUS) || defined(SKRED) || defined(MYTWINLIFE_PLUS)
 - (nonnull CustomAppearance *)getCustomAppearance;
 #endif
 
